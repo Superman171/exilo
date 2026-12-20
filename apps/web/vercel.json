@@ -1,4 +1,5 @@
 {
   "framework": "nextjs",
-  "buildCommand": "npm run build:packages --prefix ../.. && npm run build"
+  "installCommand": "cd ../.. && npm install",
+  "buildCommand": "cd ../.. && npm run build --workspace=@exilo/shared && npm run build --workspace=@exilo/simulation-engine && npm run build --workspace=@exilo/web"
 }
