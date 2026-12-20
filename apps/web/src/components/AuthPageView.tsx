@@ -8,8 +8,7 @@ import {
   Eye,
   EyeOff,
   Lock,
-  ShieldCheck,
-  TerminalSquare
+  ShieldCheck
 } from "lucide-react";
 import { loginWithEmail, registerAccount } from "@/lib/api";
 
@@ -68,11 +67,15 @@ export function AuthPageView({ mode }: AuthPageViewProps) {
           <div>
             <Link
               href="/"
-              className="inline-flex items-center gap-2 text-sm font-semibold tracking-wider text-fg"
+              className="inline-flex items-center gap-2.5 text-sm font-semibold tracking-wider text-fg"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded border border-border-strong bg-bg-elevated">
-                <TerminalSquare className="h-4 w-4 text-accent" />
-              </span>
+              <img
+                src="/exilo-logo.png"
+                alt="EXILO logo"
+                width={32}
+                height={32}
+                className="h-8 w-8 shrink-0 object-contain"
+              />
               EXILO
             </Link>
             <p className="mt-1 font-mono text-[11px] uppercase tracking-wider text-fg-subtle">

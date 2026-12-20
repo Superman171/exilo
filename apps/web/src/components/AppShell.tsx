@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Moon, Search, Settings, Sun, TerminalSquare, User } from "lucide-react";
+import { LogOut, Moon, Search, Settings, Sun, User } from "lucide-react";
 import { fetchCurrentUser, logoutAccount, type AuthUser } from "@/lib/api";
 import { loadTheme, saveTheme } from "@/lib/storage";
 import { SiteFooter } from "./SiteFooter";
@@ -131,9 +131,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href="/"
               className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold tracking-tight text-fg"
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded border border-border-strong bg-bg-elevated">
-                <TerminalSquare className="h-3.5 w-3.5 text-accent" />
-              </span>
+              <img
+                src="/exilo-logo.png"
+                alt="EXILO logo"
+                width={28}
+                height={28}
+                className="h-7 w-7 shrink-0 object-contain"
+              />
               <span className="tracking-wider">EXILO</span>
             </Link>
 
