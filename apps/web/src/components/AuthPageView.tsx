@@ -25,13 +25,16 @@ export function AuthPageView({ mode }: AuthPageViewProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = getSafeNext(searchParams.get("next"));
+  const verifiedParam = searchParams.get("verified") === "1";
+  const prefillEmail = searchParams.get("email") ?? "";
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(prefillEmail);
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const isRegister = mode === "register";
@@ -42,10 +45,20 @@ export function AuthPageView({ mode }: AuthPageViewProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setUnverifiedEmail(null);
     setSubmitting(true);
     try {
       if (isRegister) {
-        await registerAccount({ email, username, password, displayName });
+        const res = await registerAccount({ email, username, password, displayName });
+        const qs = new URLSearchParams({
+          email: res.email,
+          sent: res.emailSent ? "1" : "0"
+        });
+        if (searchParams.get("next")) {
+          qs.set("next", nextPath);
+        }
+        router.push(`/verify-email?${qs.toString()}`);
+        return;
       } else {
         await loginWithEmail(email, password);
       }
@@ -53,6 +66,10 @@ export function AuthPageView({ mode }: AuthPageViewProps) {
       router.push(nextPath);
       router.refresh();
     } catch (err) {
+      const apiErr = err as Error & { data?: { requiresVerification?: boolean; email?: string } };
+      if (apiErr.data?.requiresVerification) {
+        setUnverifiedEmail(apiErr.data.email || email.trim());
+      }
       setError(err instanceof Error ? err.message : "Authentication failed");
     } finally {
       setSubmitting(false);
@@ -156,9 +173,24 @@ export function AuthPageView({ mode }: AuthPageViewProps) {
                 : "Sign in to resume your labs, challenges, and private study notes."}
             </p>
 
+            {!isRegister && verifiedParam && (
+              <div className="mt-4 flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-success">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>Email verified! Sign in with your new account.</span>
+              </div>
+            )}
+
             {error && (
               <div className="mt-4 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-800 dark:border-red-500/40 dark:bg-red-950/50 dark:text-red-200">
-                {error}
+                <div>{error}</div>
+                {unverifiedEmail && (
+                  <Link
+                    href={`/verify-email?email=${encodeURIComponent(unverifiedEmail)}`}
+                    className="mt-1.5 inline-block font-semibold underline"
+                  >
+                    Enter verification code →
+                  </Link>
+                )}
               </div>
             )}
 

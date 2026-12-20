@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { loginWithEmail, registerAccount, type AuthUser } from "@/lib/api";
 
@@ -11,6 +12,7 @@ interface AuthModalProps {
 }
 
 export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
+  const router = useRouter();
   const [tab, setTab] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
@@ -26,12 +28,17 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
     setError(null);
     setSubmitting(true);
     try {
-      const user =
-        tab === "login"
-          ? await loginWithEmail(email, password)
-          : await registerAccount({ email, username, password, displayName });
-      onSuccess(user);
-      onClose();
+      if (tab === "login") {
+        const user = await loginWithEmail(email, password);
+        onSuccess(user);
+        onClose();
+      } else {
+        const res = await registerAccount({ email, username, password, displayName });
+        onClose();
+        router.push(
+          `/verify-email?email=${encodeURIComponent(res.email)}&sent=${res.emailSent ? "1" : "0"}`
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed");
     } finally {

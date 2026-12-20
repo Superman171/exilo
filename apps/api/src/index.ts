@@ -15,14 +15,17 @@ import {
   attachAuth,
   clearSessionCookie,
   createDbSession,
+  generateVerificationCode,
   hashPassword,
   hashSessionToken,
   requireAuth,
   SESSION_COOKIE_NAME,
   setSessionCookie,
   toSafeUser,
+  verifyHashedCode,
   verifyPassword
 } from "./auth.js";
+import { sendVerificationEmail } from "./mailer.js";
 import { getMentorProvider, type MentorHintLevel } from "./mentor.js";
 
 const app = express();
@@ -146,6 +149,59 @@ const loginSchema = z.object({
   password: z.string().min(1).max(128)
 });
 
+const verifyEmailSchema = z.object({
+  email: z.string().trim().email().max(255),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Verification code must be 6 digits")
+});
+
+const resendVerificationSchema = z.object({
+  email: z.string().trim().email().max(255)
+});
+
+const VERIFICATION_CODE_TTL_MS = 10 * 60 * 1000;
+const VERIFICATION_RESEND_COOLDOWN_MS = 30 * 1000;
+const MAX_VERIFICATION_ATTEMPTS = 5;
+
+async function issueAndSendVerificationCode(user: {
+  id: string;
+  email: string;
+  displayName: string;
+}): Promise<{ delivered: boolean; provider: "resend" | "console"; devCode?: string }> {
+  const code = generateVerificationCode();
+  const expiresAt = new Date(Date.now() + VERIFICATION_CODE_TTL_MS);
+
+  await prisma.$transaction([
+    prisma.emailVerificationCode.deleteMany({ where: { userId: user.id } }),
+    prisma.emailVerificationCode.create({
+      data: {
+        userId: user.id,
+        codeHash: hashSessionToken(code),
+        expiresAt
+      }
+    })
+  ]);
+
+  const mailResult = await sendVerificationEmail({
+    to: user.email,
+    displayName: user.displayName,
+    code
+  });
+
+  const allowDevPreview =
+    !mailResult.delivered &&
+    mailResult.provider === "console" &&
+    process.env.NODE_ENV !== "production";
+
+  return {
+    delivered: mailResult.delivered,
+    provider: mailResult.provider,
+    ...(allowDevPreview ? { devCode: code } : {})
+  };
+}
+
 app.post("/api/auth/register", async (req, res, next) => {
   try {
     const parsed = registerSchema.safeParse(req.body);
@@ -174,6 +230,7 @@ app.post("/api/auth/register", async (req, res, next) => {
         username,
         displayName: parsed.data.displayName,
         passwordHash: hashPassword(parsed.data.password),
+        emailVerifiedAt: null,
         portfolioSettings: {
           create: {
             isPublic: true,
@@ -183,9 +240,110 @@ app.post("/api/auth/register", async (req, res, next) => {
       }
     });
 
-    const { token } = await createDbSession(user.id);
-    setSessionCookie(res, token);
-    res.status(201).json({ user: toSafeUser(user) });
+    const delivery = await issueAndSendVerificationCode(user);
+
+    res.status(201).json({
+      requiresVerification: true,
+      email: user.email,
+      emailSent: delivery.delivered,
+      ...(delivery.devCode ? { devCode: delivery.devCode } : {})
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post("/api/auth/verify-email", async (req, res, next) => {
+  try {
+    const parsed = verifyEmailSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Enter a valid email and 6-digit verification code" });
+      return;
+    }
+
+    const email = parsed.data.email.toLowerCase();
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      res.status(400).json({ error: "Invalid or expired verification code" });
+      return;
+    }
+
+    if (user.emailVerifiedAt) {
+      res.json({ ok: true, verified: true, email: user.email });
+      return;
+    }
+
+    const record = await prisma.emailVerificationCode.findFirst({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" }
+    });
+
+    if (!record || record.expiresAt.getTime() < Date.now()) {
+      res.status(400).json({ error: "Verification code has expired. Request a new code." });
+      return;
+    }
+
+    if (record.attempts >= MAX_VERIFICATION_ATTEMPTS) {
+      res.status(429).json({ error: "Too many incorrect attempts. Please request a new code." });
+      return;
+    }
+
+    if (!verifyHashedCode(parsed.data.code, record.codeHash)) {
+      await prisma.emailVerificationCode.update({
+        where: { id: record.id },
+        data: { attempts: { increment: 1 } }
+      });
+      res.status(400).json({ error: "Incorrect verification code. Please try again." });
+      return;
+    }
+
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: user.id },
+        data: { emailVerifiedAt: new Date() }
+      }),
+      prisma.emailVerificationCode.deleteMany({
+        where: { userId: user.id }
+      })
+    ]);
+
+    res.json({ ok: true, verified: true, email: user.email });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post("/api/auth/resend-verification", async (req, res, next) => {
+  try {
+    const parsed = resendVerificationSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Enter a valid email address" });
+      return;
+    }
+
+    const email = parsed.data.email.toLowerCase();
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user || user.emailVerifiedAt) {
+      res.json({ ok: true, email, emailSent: true });
+      return;
+    }
+
+    const latest = await prisma.emailVerificationCode.findFirst({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" }
+    });
+    if (latest && Date.now() - latest.createdAt.getTime() < VERIFICATION_RESEND_COOLDOWN_MS) {
+      res.status(429).json({ error: "Please wait 30 seconds before requesting another code." });
+      return;
+    }
+
+    const delivery = await issueAndSendVerificationCode(user);
+    res.json({
+      ok: true,
+      email: user.email,
+      emailSent: delivery.delivered,
+      ...(delivery.devCode ? { devCode: delivery.devCode } : {})
+    });
   } catch (err) {
     next(err);
   }
@@ -203,6 +361,15 @@ app.post("/api/auth/login", async (req, res, next) => {
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user || !verifyPassword(parsed.data.password, user.passwordHash)) {
       res.status(401).json({ error: "Invalid email or password" });
+      return;
+    }
+
+    if (!user.emailVerifiedAt) {
+      res.status(403).json({
+        error: "Please verify your email address before signing in.",
+        requiresVerification: true,
+        email: user.email
+      });
       return;
     }
 

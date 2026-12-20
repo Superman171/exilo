@@ -134,8 +134,12 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
       typeof (data as { error?: unknown }).error === "string"
         ? (data as { error: string }).error
         : `Request failed (${res.status})`;
-    const err = new Error(message) as Error & { status?: number };
+    const err = new Error(message) as Error & {
+      status?: number;
+      data?: Record<string, unknown>;
+    };
     err.status = res.status;
+    err.data = data as Record<string, unknown>;
     throw err;
   }
   return data as T;
@@ -165,17 +169,40 @@ export async function loginWithEmail(email: string, password: string): Promise<A
   return data.user;
 }
 
+export interface RegisterResponse {
+  requiresVerification: boolean;
+  email: string;
+  emailSent: boolean;
+  devCode?: string;
+}
+
 export async function registerAccount(payload: {
   email: string;
   username: string;
   password: string;
   displayName: string;
-}): Promise<AuthUser> {
-  const data = await apiFetch<{ user: AuthUser }>("/api/auth/register", {
+}): Promise<RegisterResponse> {
+  return await apiFetch<RegisterResponse>("/api/auth/register", {
     method: "POST",
     body: JSON.stringify(payload)
   });
-  return data.user;
+}
+
+export async function verifyEmailCode(email: string, code: string): Promise<{ ok: boolean; verified: boolean; email: string }> {
+  return await apiFetch<{ ok: boolean; verified: boolean; email: string }>("/api/auth/verify-email", {
+    method: "POST",
+    body: JSON.stringify({ email, code })
+  });
+}
+
+export async function resendVerificationCode(email: string): Promise<{ ok: boolean; email: string; emailSent: boolean; devCode?: string }> {
+  return await apiFetch<{ ok: boolean; email: string; emailSent: boolean; devCode?: string }>(
+    "/api/auth/resend-verification",
+    {
+      method: "POST",
+      body: JSON.stringify({ email })
+    }
+  );
 }
 
 export async function logoutAccount(): Promise<void> {
