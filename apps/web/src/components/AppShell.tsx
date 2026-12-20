@@ -265,7 +265,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       className="flex items-center gap-2 px-3 py-2 text-xs text-fg hover:bg-bg-subtle"
                     >
                       <User className="h-3.5 w-3.5 text-fg-muted" />
-                      Profile &amp; Portfolio
+                      Profile
                     </Link>
                     <Link
                       href="/settings"

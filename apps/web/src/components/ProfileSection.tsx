@@ -3,24 +3,18 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LABS, type UserActivityState } from "@exilo/shared";
-import { CheckCircle2, ExternalLink, Settings, ShieldAlert } from "lucide-react";
-import { fetchCurrentUser, type AuthUser } from "@/lib/api";
+import { CheckCircle2, Lock, Settings, ShieldAlert } from "lucide-react";
+import { fetchCurrentUser, loadCachedAuthUser, type AuthUser } from "@/lib/api";
 import { DEFAULT_ACTIVITY, loadActivity } from "@/lib/storage";
 
-interface PortfolioSectionProps {
-  usernameOverride?: string;
-  showProfileActions?: boolean;
-}
-
-export function PortfolioSection({
-  usernameOverride,
-  showProfileActions = false
-}: PortfolioSectionProps) {
+export function ProfileSection() {
   const [activity, setActivity] = useState<UserActivityState>(DEFAULT_ACTIVITY);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
     setActivity(loadActivity());
+    const cached = loadCachedAuthUser();
+    if (cached) setAuthUser(cached);
     void fetchCurrentUser().then((u) => setAuthUser(u));
 
     const onActivityUpdated = () => setActivity(loadActivity());
@@ -31,8 +25,9 @@ export function PortfolioSection({
   const displayName =
     authUser?.displayName || activity.profile.displayName || "Learner";
   const username =
-    usernameOverride || authUser?.username || activity.profile.username || "learner";
-  const headline = activity.profile.headline || "Cloud Engineering Track · AZ-104";
+    authUser?.username || activity.profile.username || "learner";
+  const headline =
+    authUser?.headline || activity.profile.headline || "Cloud Engineering Track · AZ-104";
 
   const initials =
     displayName
@@ -50,12 +45,19 @@ export function PortfolioSection({
       lab: LABS.find((l) => l.id === id)
     }));
 
-  const demonstratedSkills = Array.from(
-    new Set(passedLabs.flatMap((item) => item.lab?.skills ?? []))
+  const verifiedSkillsSet = new Set(
+    passedLabs.flatMap((item) => item.lab?.skills ?? [])
   );
+  const verifiedSkills = Array.from(verifiedSkillsSet);
+
+  const allTrackSkills = Array.from(
+    new Set(LABS.flatMap((lab) => lab.skills ?? []))
+  );
+  const upcomingSkills = allTrackSkills.filter((s) => !verifiedSkillsSet.has(s));
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+      {/* Profile header */}
       <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
         <div className="flex items-start gap-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border-strong bg-accent text-sm font-semibold text-white">
@@ -63,7 +65,7 @@ export function PortfolioSection({
           </div>
           <div>
             <span className="font-mono text-xs uppercase tracking-wider text-accent">
-              Practical Engineering Portfolio
+              Learner Profile
             </span>
             <h1 className="mt-1 text-3xl font-semibold tracking-tight text-fg">
               {displayName}
@@ -73,42 +75,34 @@ export function PortfolioSection({
           </div>
         </div>
 
-        {showProfileActions && (
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href={`/portfolio/${encodeURIComponent(username)}`}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-bg-elevated px-3 py-1.5 text-xs font-medium text-fg transition-colors hover:border-border-strong hover:bg-bg-subtle"
-            >
-              <ExternalLink className="h-3.5 w-3.5 text-fg-muted" />
-              Public link
-            </Link>
-            <Link
-              href="/settings"
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-bg-elevated px-3 py-1.5 text-xs font-medium text-fg transition-colors hover:border-border-strong hover:bg-bg-subtle"
-            >
-              <Settings className="h-3.5 w-3.5 text-fg-muted" />
-              Edit profile
-            </Link>
-          </div>
-        )}
+        <Link
+          href="/settings"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-bg-elevated px-3 py-1.5 text-xs font-medium text-fg transition-colors hover:border-border-strong hover:bg-bg-subtle"
+        >
+          <Settings className="h-3.5 w-3.5 text-fg-muted" />
+          Edit profile
+        </Link>
       </div>
 
       <div className="mt-6 flex items-start gap-2.5 rounded-md border border-border bg-bg-subtle/60 p-3.5 text-xs text-fg-muted">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" />
         <span>
-          Simulated practical achievements reflect deterministic lab validations inside EXILO. They do <strong>not</strong> represent official Microsoft certification.
+          Skills are unlocked automatically when you pass deterministic lab validations inside EXILO. They do <strong>not</strong> represent official Microsoft certification.
         </span>
       </div>
 
+      {/* Skills Section */}
       <section className="mt-8">
-        <h2 className="text-base font-semibold text-fg">Demonstrated Skills</h2>
-        {demonstratedSkills.length === 0 ? (
-          <p className="mt-2 text-sm text-fg-muted">
-            No verified skills yet. Pass a practical lab to add evidence here.
-          </p>
-        ) : (
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-fg">Skills</h2>
+          <span className="font-mono text-xs text-fg-subtle">
+            {verifiedSkills.length} / {allTrackSkills.length} verified
+          </span>
+        </div>
+
+        {verifiedSkills.length > 0 ? (
           <div className="mt-3 flex flex-wrap gap-2">
-            {demonstratedSkills.map((skill) => (
+            {verifiedSkills.map((skill) => (
               <span
                 key={skill}
                 className="inline-flex items-center gap-1.5 rounded border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs text-success"
@@ -117,9 +111,32 @@ export function PortfolioSection({
               </span>
             ))}
           </div>
+        ) : (
+          <p className="mt-2 text-sm text-fg-muted">
+            No verified skills yet. Pass a practical lab to unlock skills below.
+          </p>
+        )}
+
+        {upcomingSkills.length > 0 && (
+          <div className="mt-4">
+            <p className="mb-2 font-mono text-[11px] uppercase tracking-wider text-fg-subtle">
+              Available to unlock in AZ-104 Labs
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {upcomingSkills.map((skill) => (
+                <span
+                  key={skill}
+                  className="inline-flex items-center gap-1.5 rounded border border-border bg-bg-subtle/60 px-2.5 py-1 font-mono text-xs text-fg-muted"
+                >
+                  <Lock className="h-3 w-3 text-fg-subtle" /> {skill}
+                </span>
+              ))}
+            </div>
+          </div>
         )}
       </section>
 
+      {/* Validated Practical Work */}
       <section className="mt-8">
         <h2 className="text-base font-semibold text-fg">Validated Practical Work</h2>
         {passedLabs.length === 0 ? (

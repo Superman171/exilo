@@ -86,14 +86,14 @@ export default function SettingsPage() {
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-fg">Settings</h1>
           <p className="mt-1.5 text-sm text-fg-muted">
-            Manage your learner profile displayed on your dashboard and public portfolio.
+            Manage your learner profile displayed across EXILO.
           </p>
         </div>
         <Link
           href="/profile"
           className="inline-flex shrink-0 items-center text-xs font-medium text-accent hover:underline"
         >
-          View Profile &amp; Portfolio →
+          View Profile →
         </Link>
       </div>
 
@@ -109,7 +109,7 @@ export default function SettingsPage() {
           />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-fg">Portfolio username</label>
+          <label className="mb-1.5 block text-xs font-medium text-fg">Username</label>
           <input
             value={username}
             onChange={(e) => setUsername(e.target.value)}

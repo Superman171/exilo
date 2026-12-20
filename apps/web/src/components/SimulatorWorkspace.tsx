@@ -23,6 +23,7 @@ import {
   getVms,
   getVNets,
   parseCidr,
+  updateNsgRule,
   type LabEvaluationResult,
   type NsgAccess,
   type NsgDirection,
@@ -44,6 +45,7 @@ import {
 } from "@/lib/api";
 import {
   AlertCircle,
+  BookOpen,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -54,6 +56,7 @@ import {
   Maximize2,
   Minimize2,
   Network,
+  Pencil,
   Play,
   Plus,
   RotateCcw,
@@ -63,6 +66,7 @@ import {
   XCircle
 } from "lucide-react";
 import { recordLabAttempt } from "@/lib/storage";
+import { PlaygroundGuideModal, PlaygroundQuickGuide } from "./PlaygroundGuide";
 
 const TopologyCanvas = dynamic(
   () => import("./TopologyCanvas").then((m) => m.TopologyCanvas),
@@ -100,6 +104,12 @@ export function SimulatorWorkspace({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<LabMode>(lab?.defaultMode ?? "guided");
   const [leftTab, setLeftTab] = useState<"tasks" | "resources" | "create">(lab ? "tasks" : "create");
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setEditingRuleId(null);
+  }, [selectedId]);
   const [bottomTab, setBottomTab] = useState<"cli" | "events" | "validation" | "mentor">("cli");
   const [mentorHint, setMentorHint] = useState<MentorHintResponse | null>(null);
   const [mentorQuestion, setMentorQuestion] = useState("");
@@ -435,6 +445,33 @@ export function SimulatorWorkspace({
     }
     if (!selectedResource || selectedResource.type !== "Microsoft.Network/networkSecurityGroups") return;
     setErrorBanner(null);
+
+    if (editingRuleId) {
+      const res = updateNsgRule(state, {
+        nsgId: selectedResource.id,
+        ruleId: editingRuleId,
+        name: ruleName,
+        priority: Number(rulePriority),
+        direction: ruleDirection,
+        access: ruleAccess,
+        protocol: ruleProtocol,
+        destinationPortRange: rulePort
+      });
+      if (!res.ok) {
+        setErrorBanner(res.error ?? "Failed to update rule.");
+        return;
+      }
+      setState(res.state);
+      setEditingRuleId(null);
+      setRuleName("allow-https");
+      setRulePriority(100);
+      setRulePort("443");
+      setRuleDirection("Inbound");
+      setRuleAccess("Allow");
+      setRuleProtocol("TCP");
+      return;
+    }
+
     const res = addNsgRule(state, {
       nsgId: selectedResource.id,
       name: ruleName,
@@ -628,6 +665,17 @@ export function SimulatorWorkspace({
             {selectedResource && (
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" aria-hidden="true" />
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            aria-label="Open playground guide and rules"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded border border-canvas-border px-2 py-1 text-xs text-slate-300 hover:bg-slate-800 sm:px-2.5"
+          >
+            <BookOpen className="h-3.5 w-3.5 text-blue-400" />
+            <span className="hidden sm:inline">Guide &amp; Rules</span>
+            <span className="sm:hidden">Guide</span>
           </button>
 
           <button
@@ -1290,9 +1338,7 @@ export function SimulatorWorkspace({
           </div>
 
           {!selectedResource ? (
-            <div className="rounded border border-dashed border-canvas-border p-4 text-center text-xs text-slate-500">
-              Select any node on the topology canvas or in the Explorer to inspect properties, edit NSG rules, or run traffic checks.
-            </div>
+            <PlaygroundQuickGuide onOpenFullGuide={() => setGuideOpen(true)} />
           ) : (
             <div className="space-y-4 text-xs">
               <div className="rounded border border-canvas-border bg-canvas p-3">
@@ -1408,10 +1454,16 @@ export function SimulatorWorkspace({
                         No custom rules. Default DenyAllInBound applies to external traffic.
                       </div>
                     ) : (
-                      selectedResource.properties.rules.map((r) => (
+                      selectedResource.properties.rules.map((r) => {
+                        const isEditing = editingRuleId === r.id;
+                        return (
                         <div
                           key={r.id}
-                          className="flex items-center justify-between rounded border border-canvas-border bg-canvas px-2.5 py-2 font-mono text-[10px]"
+                          className={`flex items-center justify-between rounded border px-2.5 py-2 font-mono text-[10px] ${
+                            isEditing
+                              ? "border-amber-500/60 bg-amber-950/20"
+                              : "border-canvas-border bg-canvas"
+                          }`}
                         >
                           <div>
                             <div className="flex items-center gap-1.5">
@@ -1426,31 +1478,82 @@ export function SimulatorWorkspace({
                               · {r.protocol}/{r.destinationPortRange}
                             </div>
                           </div>
-                          <button
-                            onClick={() => {
-                              const res = deleteNsgRule(state, {
-                                nsgId: selectedResource.id,
-                                ruleId: r.id
-                              });
-                              if (res.ok) setState(res.state);
-                            }}
-                            className="p-1 text-slate-500 hover:text-red-400"
-                            aria-label={`Delete rule ${r.name}`}
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
+                          <div className="flex items-center gap-0.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingRuleId(r.id);
+                                setRuleName(r.name);
+                                setRulePriority(r.priority);
+                                setRulePort(r.destinationPortRange);
+                                setRuleDirection(r.direction);
+                                setRuleAccess(r.access);
+                                setRuleProtocol(r.protocol);
+                                setErrorBanner(null);
+                              }}
+                              className={`p-1 ${
+                                isEditing ? "text-amber-400" : "text-slate-500 hover:text-amber-300"
+                              }`}
+                              title={`Edit rule ${r.name}`}
+                              aria-label={`Edit rule ${r.name}`}
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const res = deleteNsgRule(state, {
+                                  nsgId: selectedResource.id,
+                                  ruleId: r.id
+                                });
+                                if (res.ok) {
+                                  setState(res.state);
+                                  if (editingRuleId === r.id) setEditingRuleId(null);
+                                }
+                              }}
+                              className="p-1 text-slate-500 hover:text-red-400"
+                              title={`Delete rule ${r.name}`}
+                              aria-label={`Delete rule ${r.name}`}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
                         </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
 
-                  {/* Add rule form */}
+                  {/* Add / Edit rule form */}
                   <form
                     onSubmit={handleAddRule}
-                    className="space-y-2 rounded border border-canvas-border bg-canvas p-3"
+                    className={`space-y-2 rounded border p-3 ${
+                      editingRuleId
+                        ? "border-amber-500/60 bg-amber-950/15"
+                        : "border-canvas-border bg-canvas"
+                    }`}
                   >
-                    <div className="font-mono text-[10px] uppercase text-slate-400">
-                      Add Security Rule
+                    <div className="flex items-center justify-between">
+                      <div className="font-mono text-[10px] uppercase text-slate-400">
+                        {editingRuleId ? "Edit Security Rule" : "Add Security Rule"}
+                      </div>
+                      {editingRuleId && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingRuleId(null);
+                            setRuleName("allow-https");
+                            setRulePriority(100);
+                            setRulePort("443");
+                            setRuleDirection("Inbound");
+                            setRuleAccess("Allow");
+                            setRuleProtocol("TCP");
+                          }}
+                          className="font-mono text-[10px] text-slate-400 hover:text-white"
+                        >
+                          Cancel
+                        </button>
+                      )}
                     </div>
                     <input
                       value={ruleName}
@@ -1508,7 +1611,7 @@ export function SimulatorWorkspace({
                       type="submit"
                       className="w-full rounded bg-amber-600 px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-amber-500"
                     >
-                      Add rule
+                      {editingRuleId ? "Save rule changes" : "Add rule"}
                     </button>
                   </form>
 
@@ -1568,6 +1671,15 @@ export function SimulatorWorkspace({
           )}
         </aside>
       </div>
+
+      <PlaygroundGuideModal
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        onRunCliCommand={(cmd) => {
+          const { state: next } = executeCliCommand(state, cmd);
+          setState(next);
+        }}
+      />
     </div>
   );
 }

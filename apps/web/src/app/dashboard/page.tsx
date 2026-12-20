@@ -90,10 +90,10 @@ export default function DashboardPage() {
             </p>
           </div>
           <Link
-            href={`/portfolio/${encodeURIComponent(activity.profile.username)}`}
+            href="/profile"
             className="text-sm font-medium text-accent hover:underline"
           >
-            View public portfolio →
+            View profile &amp; skills →
           </Link>
         </motion.div>
 

@@ -559,6 +559,129 @@ export function addNsgRule(
   };
 }
 
+export function updateNsgRule(
+  state: SimulationState,
+  input: {
+    nsgId?: string;
+    nsgName?: string;
+    ruleId: string;
+    name?: string;
+    priority?: number;
+    direction?: NsgDirection;
+    access?: NsgAccess;
+    protocol?: NsgProtocol;
+    sourceAddressPrefix?: string;
+    destinationAddressPrefix?: string;
+    destinationPortRange?: string;
+  }
+): MutationResult {
+  const nsg = getNsgs(state).find((n) =>
+    input.nsgId ? n.id === input.nsgId : n.name.toLowerCase() === (input.nsgName ?? "").toLowerCase()
+  );
+  if (!nsg) {
+    return { ok: false, state, error: `NSG "${input.nsgName ?? input.nsgId ?? ""}" not found.` };
+  }
+  const existing = nsg.properties.rules.find((r) => r.id === input.ruleId);
+  if (!existing) {
+    return { ok: false, state, error: "NSG rule not found." };
+  }
+
+  const ruleName = (input.name ?? existing.name).trim();
+  const priority = input.priority ?? existing.priority;
+  const direction = input.direction ?? existing.direction;
+  const access = input.access ?? existing.access;
+  const protocol = input.protocol ?? existing.protocol;
+  const sourceAddressPrefix =
+    (input.sourceAddressPrefix ?? existing.sourceAddressPrefix).trim() || "*";
+  const destinationAddressPrefix =
+    (input.destinationAddressPrefix ?? existing.destinationAddressPrefix).trim() || "*";
+  const destinationPortRange =
+    (input.destinationPortRange ?? existing.destinationPortRange).trim() || "*";
+
+  if (!isValidResourceName(ruleName)) {
+    return { ok: false, state, error: `Invalid rule name "${ruleName}".` };
+  }
+  if (direction !== "Inbound" && direction !== "Outbound") {
+    return { ok: false, state, error: `Invalid rule direction "${String(direction)}".` };
+  }
+  if (access !== "Allow" && access !== "Deny") {
+    return { ok: false, state, error: `Invalid rule access "${String(access)}".` };
+  }
+  if (!["TCP", "UDP", "ICMP", "*"].includes(protocol)) {
+    return { ok: false, state, error: `Invalid rule protocol "${String(protocol)}".` };
+  }
+  if (!Number.isInteger(priority) || priority < 100 || priority > 4096) {
+    return { ok: false, state, error: "Rule priority must be an integer between 100 and 4096." };
+  }
+  if (
+    nsg.properties.rules.some(
+      (r) => r.id !== existing.id && r.direction === direction && r.priority === priority
+    )
+  ) {
+    return {
+      ok: false,
+      state,
+      error: `Priority ${priority} is already used by another ${direction} rule in "${nsg.name}".`
+    };
+  }
+  if (
+    nsg.properties.rules.some(
+      (r) => r.id !== existing.id && r.name.toLowerCase() === ruleName.toLowerCase()
+    )
+  ) {
+    return {
+      ok: false,
+      state,
+      error: `A rule named "${ruleName}" already exists in "${nsg.name}".`
+    };
+  }
+
+  const updatedRule: NsgRule = {
+    ...existing,
+    name: ruleName,
+    priority,
+    direction,
+    access,
+    protocol,
+    sourceAddressPrefix,
+    destinationAddressPrefix,
+    destinationPortRange
+  };
+
+  const sequence = state.sequence + 1;
+  const updatedNsg: NsgResource = {
+    ...nsg,
+    updatedAt: nowIso(),
+    properties: {
+      ...nsg.properties,
+      rules: nsg.properties.rules
+        .map((r) => (r.id === existing.id ? updatedRule : r))
+        .sort((a, b) => a.priority - b.priority)
+    }
+  };
+
+  return {
+    ok: true,
+    resource: updatedNsg,
+    state: {
+      ...state,
+      sequence,
+      resources: {
+        ...state.resources,
+        [nsg.id]: updatedNsg
+      },
+      events: pushEvent(
+        state.events,
+        sequence,
+        "info",
+        "UpdateNSGRule",
+        `Updated ${updatedRule.direction} ${updatedRule.access} rule "${updatedRule.name}" (P${updatedRule.priority}, ${updatedRule.protocol}/${updatedRule.destinationPortRange}) on "${nsg.name}".`,
+        nsg.id
+      )
+    }
+  };
+}
+
 export function deleteNsgRule(
   state: SimulationState,
   input: { nsgId: string; ruleId: string }

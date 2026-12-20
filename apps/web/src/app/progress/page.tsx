@@ -88,10 +88,10 @@ export default function ProgressPage() {
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
               <Link
-                href={`/portfolio/${encodeURIComponent(activity.profile.username)}`}
+                href="/profile"
                 className="font-medium text-accent hover:underline"
               >
-                View public portfolio →
+                View profile &amp; skills →
               </Link>
               <Link href="/courses/az-104" className="text-fg-muted hover:text-fg">
                 Explore all 12 modules
