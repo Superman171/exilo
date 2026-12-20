@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  transpilePackages: ["@skillforge/shared", "@skillforge/simulation-engine"],
+  transpilePackages: ["@exilo/shared", "@exilo/simulation-engine"],
   reactStrictMode: true,
   webpack: (config) => {
     config.resolve.extensionAlias = {

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { LABS, type UserActivityState } from "@skillforge/shared";
+import { LABS, type UserActivityState } from "@exilo/shared";
 import { CheckCircle2, ShieldAlert } from "lucide-react";
 import { DEFAULT_ACTIVITY, loadActivity } from "@/lib/storage";
 

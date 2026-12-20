@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import type { CurriculumModule, UserActivityState } from "@skillforge/shared";
+import type { CurriculumModule, UserActivityState } from "@exilo/shared";
 import { BookOpen, Check, CheckCircle2, Circle, FlaskConical, RotateCcw } from "lucide-react";
 import {
   DEFAULT_ACTIVITY,
@@ -18,8 +18,8 @@ export function ModuleTopicChecklist({ mod }: { mod: CurriculumModule }) {
   useEffect(() => {
     setActivity(loadActivity());
     const handler = () => setActivity(loadActivity());
-    window.addEventListener("skillforge-activity-updated", handler);
-    return () => window.removeEventListener("skillforge-activity-updated", handler);
+    window.addEventListener("exilo-activity-updated", handler);
+    return () => window.removeEventListener("exilo-activity-updated", handler);
   }, []);
 
   const isTopicDone = (topic: CurriculumModule["topics"][number]) => {

@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { AZ104_COURSE, LABS, LESSONS } from "@skillforge/shared";
+import { AZ104_COURSE, LABS, LESSONS } from "@exilo/shared";
 
 const prisma = new PrismaClient();
 

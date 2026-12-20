@@ -50,7 +50,7 @@ export function AuthPageView({ mode }: AuthPageViewProps) {
       } else {
         await loginWithEmail(email, password);
       }
-      window.dispatchEvent(new Event("skillforge-auth-changed"));
+      window.dispatchEvent(new Event("exilo-auth-changed"));
       router.push(nextPath);
       router.refresh();
     } catch (err) {

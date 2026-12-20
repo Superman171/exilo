@@ -21,7 +21,7 @@ import {
   getVNets,
   parseCidr,
   type SimulationState
-} from "@skillforge/simulation-engine";
+} from "@exilo/simulation-engine";
 import { Cpu, Layers, Network, Shield } from "lucide-react";
 
 type ResourceNodeData = {

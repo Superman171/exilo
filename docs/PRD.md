@@ -1,10 +1,10 @@
-# SkillForge — Product Requirements Document (PRD)
+# EXILO — Product Requirements Document (PRD)
 
 ## 1. Product Vision
 
 **Core philosophy:** `LEARN → VISUALIZE → EXPERIMENT → BUILD → BREAK → FIX → PROVE`
 
-SkillForge is a browser-based, simulation-first technical engineering learning platform. Learners understand complex infrastructure visually, experiment with deterministic simulated cloud resources, troubleshoot broken topologies, and prove practical competence without needing a real cloud account or incurring cloud bills.
+EXILO is a browser-based, simulation-first technical engineering learning platform. Learners understand complex infrastructure visually, experiment with deterministic simulated cloud resources, troubleshoot broken topologies, and prove practical competence without needing a real cloud account or incurring cloud bills.
 
 ## 2. Target Audience
 
@@ -17,18 +17,18 @@ SkillForge is a browser-based, simulation-first technical engineering learning p
 
 - **First complete learning path:** Microsoft Azure Administrator (**AZ-104**).
 - **First complete simulator:** Azure Virtual Networking (VNets, Subnets, NSGs, NICs, VMs, Route Tables, VNet Peering, DNS config).
-- **Environment:** Simulated infrastructure only. SkillForge never deploys real Azure resources and never issues fake official certifications.
+- **Environment:** Simulated infrastructure only. EXILO never deploys real Azure resources and never issues fake official certifications.
 - **No fabricated data:** Dashboard metrics and portfolios are derived exclusively from real recorded learner activity.
 
 ## 4. Reference Pattern Extraction
 
-| Reference | Patterns Extracted for SkillForge |
+| Reference | Patterns Extracted for EXILO |
 |---|---|
 | `andrentfs.github.io/kubernetes-visual` | Step-by-step visual explanations, animated architecture diagrams, playback/pause controls, simulated CLI terminal, failure/troubleshooting scenarios, low-distraction layout. |
 | `learnsystem.design` | Structured curriculum navigation, browser-based live simulators, system builder canvas, interactive parameter tweaking, clear progress organization. |
 | `designed-to-scale.vercel.app` | Progressive visual storytelling, step-by-step traffic flow animation, tight coupling between narrative copy and diagram state. |
 
-All branding, code, copy, and layouts in SkillForge are original.
+All branding, code, copy, and layouts in EXILO are original.
 
 ## 5. Primary Routes
 
@@ -53,7 +53,7 @@ All branding, code, copy, and layouts in SkillForge are original.
 1. Global navigation shell with `Ctrl+K` / `Cmd+K` command palette.
 2. Complete AZ-104 curriculum structure aligned to the official 5 domains.
 3. Fully implemented interactive **Azure Virtual Networks** lesson (7 steps, play/pause/step/restart/speed, keyboard shortcuts, reduced-motion support).
-4. Deterministic **Simulation Engine** (`@skillforge/simulation-engine`) completely independent of React.
+4. Deterministic **Simulation Engine** (`@exilo/simulation-engine`) completely independent of React.
 5. Networking capabilities: VNet create/delete, Subnet create/delete with strict CIDR validation, parent containment checks, overlap detection, address utilization math, NSG creation & rule precedence evaluation, NIC/VM attachment, and simulated traffic evaluation.
 6. Interactive topology canvas rendered dynamically from live simulation state via React Flow.
 7. Simulated Azure CLI sharing the exact same state store as the visual UI.

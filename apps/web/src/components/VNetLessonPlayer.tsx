@@ -17,7 +17,7 @@ import {
   X,
   XCircle
 } from "lucide-react";
-import { AZ104_COURSE, GLOSSARY_TERMS, type LessonDefinition } from "@skillforge/shared";
+import { AZ104_COURSE, GLOSSARY_TERMS, type LessonDefinition } from "@exilo/shared";
 import { LessonNotes } from "./LessonNotes";
 import { LinkedInShareButton } from "./LinkedInShareModal";
 import { DIAGRAM_NODE_DOCS } from "@/lib/diagram-node-docs";

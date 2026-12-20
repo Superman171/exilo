@@ -1,4 +1,4 @@
-import { LABS } from "@skillforge/shared";
+import { LABS } from "@exilo/shared";
 import { ArrowRight, Clock, Wrench } from "lucide-react";
 import { AuthGateLink } from "@/components/AuthGateLink";
 

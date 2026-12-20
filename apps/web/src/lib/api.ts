@@ -1,7 +1,7 @@
 "use client";
 
-import type { LabMode } from "@skillforge/shared";
-import type { LabEvaluationResult, SimulationState } from "@skillforge/simulation-engine";
+import type { LabMode } from "@exilo/shared";
+import type { LabEvaluationResult, SimulationState } from "@exilo/simulation-engine";
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://localhost:4000";

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { LESSONS } from "@skillforge/shared";
+import { LESSONS } from "@exilo/shared";
 import { VNetLessonPlayer } from "@/components/VNetLessonPlayer";
 
 export default async function LessonPage({

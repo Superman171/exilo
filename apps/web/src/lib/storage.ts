@@ -1,11 +1,11 @@
 "use client";
 
-import type { LabMode, UserActivityState } from "@skillforge/shared";
-import type { SimulationState } from "@skillforge/simulation-engine";
+import type { LabMode, UserActivityState } from "@exilo/shared";
+import type { SimulationState } from "@exilo/simulation-engine";
 
-const ACTIVITY_KEY = "skillforge.activity.v1";
-const SIM_PREFIX = "skillforge.sim.v1.";
-const THEME_KEY = "skillforge.theme.v1";
+const ACTIVITY_KEY = "exilo.activity.v1";
+const SIM_PREFIX = "exilo.sim.v1.";
+const THEME_KEY = "exilo.theme.v1";
 
 export const DEFAULT_ACTIVITY: UserActivityState = {
   completedLessons: {},
@@ -44,7 +44,7 @@ export function saveActivity(next: UserActivityState): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(ACTIVITY_KEY, JSON.stringify(next));
-    window.dispatchEvent(new Event("skillforge-activity-updated"));
+    window.dispatchEvent(new Event("exilo-activity-updated"));
   } catch {
     // Ignore storage quota errors
   }

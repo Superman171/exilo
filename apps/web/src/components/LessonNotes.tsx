@@ -63,10 +63,10 @@ export function LessonNotes({
     const onAuthChanged = () => {
       void loadForAccount();
     };
-    window.addEventListener("skillforge-auth-changed", onAuthChanged);
+    window.addEventListener("exilo-auth-changed", onAuthChanged);
     return () => {
       active = false;
-      window.removeEventListener("skillforge-auth-changed", onAuthChanged);
+      window.removeEventListener("exilo-auth-changed", onAuthChanged);
     };
   }, [lessonId]);
 

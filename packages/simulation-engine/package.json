@@ -1,5 +1,5 @@
 {
-  "name": "@skillforge/simulation-engine",
+  "name": "@exilo/simulation-engine",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -12,7 +12,7 @@
     }
   },
   "dependencies": {
-    "@skillforge/shared": "file:../shared"
+    "@exilo/shared": "file:../shared"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

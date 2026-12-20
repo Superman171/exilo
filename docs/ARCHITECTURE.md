@@ -1,11 +1,11 @@
-# SkillForge — Architecture
+# EXILO — Architecture
 
 ## 1. Modular Monolith & Monorepo Layout
 
-SkillForge uses npm workspaces to separate domain logic, learning content, simulation engine, UI, and API transport without microservice overhead.
+EXILO uses npm workspaces to separate domain logic, learning content, simulation engine, UI, and API transport without microservice overhead.
 
 ```text
-SkillForge/
+Exilo/
 ├── apps/
 │   ├── web/                    # Next.js App Router, TypeScript, Tailwind, React Flow
 │   └── api/                    # Node.js + Express + TypeScript + Zod REST API
@@ -25,11 +25,11 @@ SkillForge/
 ## 2. Dependency Boundaries
 
 ```text
-apps/web  ──▶  @skillforge/simulation-engine  ──▶  @skillforge/shared
-apps/api  ──▶  @skillforge/simulation-engine  ──▶  @skillforge/shared
+apps/web  ──▶  @exilo/simulation-engine  ──▶  @exilo/shared
+apps/api  ──▶  @exilo/simulation-engine  ──▶  @exilo/shared
 ```
 
-- `@skillforge/simulation-engine` has **zero** browser, DOM, React, or Express dependencies.
+- `@exilo/simulation-engine` has **zero** browser, DOM, React, or Express dependencies.
 - All resource mutations flow through pure engine functions (`createVNet`, `createSubnet`, `createNsg`, `addNsgRule`, `createNic`, `createVm`, `deleteResource`, `executeCliCommand`, `evaluateTraffic`).
 - Lab and challenge validation runs deterministically on the simulation state snapshot (`evaluateLab`).
 

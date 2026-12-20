@@ -1,4 +1,4 @@
-# SkillForge — Design System
+# EXILO — Design System
 
 ## 1. Aesthetic Direction
 

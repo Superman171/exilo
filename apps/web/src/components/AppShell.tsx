@@ -40,10 +40,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       const next = detail?.redirectTo;
       router.push(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
     };
-    window.addEventListener("skillforge-auth-changed", onAuthChanged);
+    window.addEventListener("exilo-auth-changed", onAuthChanged);
     window.addEventListener("exilo-require-auth", onRequireAuth);
     return () => {
-      window.removeEventListener("skillforge-auth-changed", onAuthChanged);
+      window.removeEventListener("exilo-auth-changed", onAuthChanged);
       window.removeEventListener("exilo-require-auth", onRequireAuth);
     };
   }, [router]);
@@ -76,7 +76,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       await logoutAccount();
     } finally {
       setUser(null);
-      window.dispatchEvent(new Event("skillforge-auth-changed"));
+      window.dispatchEvent(new Event("exilo-auth-changed"));
     }
   };
 

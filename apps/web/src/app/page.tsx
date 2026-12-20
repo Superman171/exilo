@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AZ104_COURSE, LABS } from "@skillforge/shared";
+import { AZ104_COURSE, LABS } from "@exilo/shared";
 import {
   ArrowRight,
   BookOpen,

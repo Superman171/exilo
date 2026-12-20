@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AZ104_COURSE } from "@skillforge/shared";
+import { AZ104_COURSE } from "@exilo/shared";
 import { ArrowRight } from "lucide-react";
 
 export default function CoursesPage() {

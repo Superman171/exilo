@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LABS } from "@skillforge/shared";
+import { LABS } from "@exilo/shared";
 import {
   addNsgRule,
   buildPresetState,

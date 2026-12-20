@@ -1,4 +1,4 @@
-import { LABS, LESSONS, type LabDefinition, type LessonDefinition } from "@skillforge/shared";
+import { LABS, LESSONS, type LabDefinition, type LessonDefinition } from "@exilo/shared";
 import {
   evaluateLab,
   getNsgs,
@@ -6,7 +6,7 @@ import {
   getVms,
   getVNets,
   type SimulationState
-} from "@skillforge/simulation-engine";
+} from "@exilo/simulation-engine";
 
 export type MentorHintLevel = 1 | 2 | 3;
 

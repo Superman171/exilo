@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, MotionConfig, useScroll, useSpring } from "framer-motion";
-import { AZ104_COURSE, LABS, LESSONS, type UserActivityState } from "@skillforge/shared";
+import { AZ104_COURSE, LABS, LESSONS, type UserActivityState } from "@exilo/shared";
 import { ArrowRight, BookOpen, CheckCircle2, FlaskConical, Wrench } from "lucide-react";
 import { DEFAULT_ACTIVITY, loadActivity } from "@/lib/storage";
 
@@ -22,8 +22,8 @@ export default function DashboardPage() {
   useEffect(() => {
     setActivity(loadActivity());
     const handler = () => setActivity(loadActivity());
-    window.addEventListener("skillforge-activity-updated", handler);
-    return () => window.removeEventListener("skillforge-activity-updated", handler);
+    window.addEventListener("exilo-activity-updated", handler);
+    return () => window.removeEventListener("exilo-activity-updated", handler);
   }, []);
 
   const completedLessonsCount = Object.keys(activity.completedLessons).length;

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { LABS } from "@skillforge/shared";
+import { LABS } from "@exilo/shared";
 import { SimulatorWorkspace } from "@/components/SimulatorWorkspace";
 
 export default async function ChallengeWorkspacePage({

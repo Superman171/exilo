@@ -1,5 +1,5 @@
 {
-  "name": "@skillforge/database",
+  "name": "@exilo/database",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -22,7 +22,7 @@
   },
   "dependencies": {
     "@prisma/client": "^6.6.0",
-    "@skillforge/shared": "file:../shared"
+    "@exilo/shared": "file:../shared"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",

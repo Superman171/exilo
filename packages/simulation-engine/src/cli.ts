@@ -45,7 +45,7 @@ function parseFlags(tokens: string[]): Record<string, string> {
   return flags;
 }
 
-const HELP_TEXT = `SkillForge Simulated Azure CLI (supported commands):
+const HELP_TEXT = `EXILO Simulated Azure CLI (supported commands):
   az group list
   az group create --name <rg> --location <loc>
   az network vnet list [--resource-group <rg>]
@@ -104,7 +104,7 @@ export function executeCliCommand(
   if (tokens[0] !== "az") {
     return record(
       state,
-      `Unsupported command "${tokens[0]}". SkillForge only simulates safe "az" networking commands. Type "help" for supported commands.`,
+      `Unsupported command "${tokens[0]}". EXILO only simulates safe "az" networking commands. Type "help" for supported commands.`,
       true
     );
   }

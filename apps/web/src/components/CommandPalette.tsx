@@ -7,7 +7,7 @@ import {
   GLOSSARY_TERMS,
   LABS,
   LESSONS
-} from "@skillforge/shared";
+} from "@exilo/shared";
 import {
   BookOpen,
   FlaskConical,

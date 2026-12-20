@@ -1,5 +1,5 @@
 {
-  "name": "skillforge",
+  "name": "exilo",
   "version": "0.1.0",
   "private": true,
   "description": "Visual, interactive, simulation-based technical engineering learning platform",
@@ -8,17 +8,17 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace=@skillforge/web",
-    "dev:api": "npm run dev --workspace=@skillforge/api",
-    "build": "npm run build --workspace=@skillforge/shared && npm run build --workspace=@skillforge/database && npm run build --workspace=@skillforge/simulation-engine && npm run build --workspace=@skillforge/api && npm run build --workspace=@skillforge/web",
-    "build:packages": "npm run build --workspace=@skillforge/shared && npm run build --workspace=@skillforge/database && npm run build --workspace=@skillforge/simulation-engine",
+    "dev": "npm run dev --workspace=@exilo/web",
+    "dev:api": "npm run dev --workspace=@exilo/api",
+    "build": "npm run build --workspace=@exilo/shared && npm run build --workspace=@exilo/database && npm run build --workspace=@exilo/simulation-engine && npm run build --workspace=@exilo/api && npm run build --workspace=@exilo/web",
+    "build:packages": "npm run build --workspace=@exilo/shared && npm run build --workspace=@exilo/database && npm run build --workspace=@exilo/simulation-engine",
     "db:generate": "prisma generate --schema=packages/database/prisma/schema.prisma",
     "db:push": "prisma db push --schema=packages/database/prisma/schema.prisma",
     "db:migrate": "prisma migrate dev --schema=packages/database/prisma/schema.prisma",
     "db:seed": "node --env-file=.env ./node_modules/tsx/dist/cli.mjs packages/database/prisma/seed.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "npm run typecheck --workspace=@skillforge/shared && npm run typecheck --workspace=@skillforge/database && npm run typecheck --workspace=@skillforge/simulation-engine && npm run typecheck --workspace=@skillforge/api && npm run typecheck --workspace=@skillforge/web"
+    "typecheck": "npm run typecheck --workspace=@exilo/shared && npm run typecheck --workspace=@exilo/database && npm run typecheck --workspace=@exilo/simulation-engine && npm run typecheck --workspace=@exilo/api && npm run typecheck --workspace=@exilo/web"
   },
   "devDependencies": {
     "typescript": "^5.8.2",

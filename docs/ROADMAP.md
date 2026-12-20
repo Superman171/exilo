@@ -1,4 +1,4 @@
-# SkillForge — Implementation Roadmap
+# EXILO — Implementation Roadmap
 
 ## Stage 1 — Research & Product Foundation (Complete)
 - Design reference synthesis.
@@ -17,7 +17,7 @@
 - Real lesson progress tracking and knowledge checks.
 
 ## Stage 4 — Azure Networking Simulator (Vertical Slice 1)
-- Pure deterministic simulation engine (`@skillforge/simulation-engine`).
+- Pure deterministic simulation engine (`@exilo/simulation-engine`).
 - CIDR parsing, validation, parent containment, overlap detection, address utilization.
 - VNet, Subnet, NSG, NIC, and VM management.
 - NSG rule precedence evaluation & live traffic path tester.

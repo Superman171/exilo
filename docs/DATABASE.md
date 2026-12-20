@@ -1,4 +1,4 @@
-# SkillForge — Database Design
+# EXILO — Database Design
 
 ## 1. Target Persistence Layer
 

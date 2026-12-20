@@ -2,15 +2,15 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import { z } from "zod";
-import { prisma, type Prisma } from "@skillforge/database";
-import { AZ104_COURSE, GLOSSARY_TERMS, LABS, LESSONS } from "@skillforge/shared";
+import { prisma, type Prisma } from "@exilo/database";
+import { AZ104_COURSE, GLOSSARY_TERMS, LABS, LESSONS } from "@exilo/shared";
 import {
   buildPresetState,
   evaluateLab,
   executeCliCommand,
   type PresetId,
   type SimulationState
-} from "@skillforge/simulation-engine";
+} from "@exilo/simulation-engine";
 import {
   attachAuth,
   clearSessionCookie,
@@ -115,7 +115,7 @@ app.get("/api/health", async (_req, res) => {
   }
   res.json({
     ok: true,
-    service: "skillforge-api",
+    service: "exilo-api",
     database,
     timestamp: new Date().toISOString()
   });
@@ -914,12 +914,12 @@ app.use(
     }
     const status = typeof err.status === "number" && err.status >= 400 && err.status < 600 ? err.status : 500;
     if (status === 500) {
-      console.error("[SkillForge API Error]", err.message);
+      console.error("[EXILO API Error]", err.message);
     }
     res.status(status).json({ error: status === 500 ? "Internal server error" : err.message });
   }
 );
 
 app.listen(PORT, () => {
-  console.log(`SkillForge API listening on http://localhost:${PORT}`);
+  console.log(`EXILO API listening on http://localhost:${PORT}`);
 });

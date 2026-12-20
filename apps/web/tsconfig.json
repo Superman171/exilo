@@ -16,8 +16,8 @@
     "plugins": [{ "name": "next" }],
     "paths": {
       "@/*": ["./src/*"],
-      "@skillforge/shared": ["../../packages/shared/src/index.ts"],
-      "@skillforge/simulation-engine": ["../../packages/simulation-engine/src/index.ts"]
+      "@exilo/shared": ["../../packages/shared/src/index.ts"],
+      "@exilo/simulation-engine": ["../../packages/simulation-engine/src/index.ts"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],

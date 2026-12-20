@@ -4,8 +4,8 @@ import path from "path";
 export default defineConfig({
   resolve: {
     alias: {
-      "@skillforge/shared": path.resolve(__dirname, "packages/shared/src/index.ts"),
-      "@skillforge/simulation-engine": path.resolve(__dirname, "packages/simulation-engine/src/index.ts")
+      "@exilo/shared": path.resolve(__dirname, "packages/shared/src/index.ts"),
+      "@exilo/simulation-engine": path.resolve(__dirname, "packages/simulation-engine/src/index.ts")
     }
   },
   test: {

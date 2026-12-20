@@ -1,8 +1,8 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
-import { prisma } from "@skillforge/database";
+import { prisma } from "@exilo/database";
 
-export const SESSION_COOKIE_NAME = process.env.SESSION_COOKIE_NAME ?? "sf_session";
+export const SESSION_COOKIE_NAME = process.env.SESSION_COOKIE_NAME ?? "exilo_session";
 const SESSION_TTL_DAYS = Number(process.env.SESSION_TTL_DAYS ?? 7);
 const SESSION_TTL_MS = SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
 

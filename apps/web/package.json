@@ -1,5 +1,5 @@
 {
-  "name": "@skillforge/web",
+  "name": "@exilo/web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -9,8 +9,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@skillforge/shared": "file:../../packages/shared",
-    "@skillforge/simulation-engine": "file:../../packages/simulation-engine",
+    "@exilo/shared": "file:../../packages/shared",
+    "@exilo/simulation-engine": "file:../../packages/simulation-engine",
     "@xyflow/react": "^12.5.4",
     "framer-motion": "^12.6.2",
     "lucide-react": "^0.487.0",

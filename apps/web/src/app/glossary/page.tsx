@@ -1,4 +1,4 @@
-import { GLOSSARY_TERMS } from "@skillforge/shared";
+import { GLOSSARY_TERMS } from "@exilo/shared";
 import Link from "next/link";
 
 export default function GlossaryPage() {

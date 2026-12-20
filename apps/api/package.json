@@ -1,5 +1,5 @@
 {
-  "name": "@skillforge/api",
+  "name": "@exilo/api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,9 +10,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@skillforge/database": "file:../../packages/database",
-    "@skillforge/shared": "file:../../packages/shared",
-    "@skillforge/simulation-engine": "file:../../packages/simulation-engine",
+    "@exilo/database": "file:../../packages/database",
+    "@exilo/shared": "file:../../packages/shared",
+    "@exilo/simulation-engine": "file:../../packages/simulation-engine",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "express": "^5.1.0",

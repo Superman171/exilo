@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AZ104_COURSE } from "@skillforge/shared";
+import { AZ104_COURSE } from "@exilo/shared";
 import { ArrowLeft } from "lucide-react";
 import { LinkedInShareButton } from "@/components/LinkedInShareModal";
 import { ModuleTopicChecklist } from "@/components/ModuleTopicChecklist";

@@ -1,8 +1,8 @@
-# SkillForge — Simulation Engine Specification
+# EXILO — Simulation Engine Specification
 
 ## 1. Core Design
 
-The simulation engine (`@skillforge/simulation-engine`) is a pure, deterministic state machine representing cloud infrastructure.
+The simulation engine (`@exilo/simulation-engine`) is a pure, deterministic state machine representing cloud infrastructure.
 
 ```text
 SimulationEngine

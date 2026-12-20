@@ -31,7 +31,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{if(localStorage.getItem('skillforge.theme.v1')==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();`
+            __html: `(function(){try{if(localStorage.getItem('exilo.theme.v1')==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();`
           }}
         />
       </head>

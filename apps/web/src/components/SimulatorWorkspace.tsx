@@ -29,8 +29,8 @@ import {
   type PresetId,
   type SimulationState,
   type TrafficEvaluationResult
-} from "@skillforge/simulation-engine";
-import type { LabDefinition, LabMode } from "@skillforge/shared";
+} from "@exilo/simulation-engine";
+import type { LabDefinition, LabMode } from "@exilo/shared";
 import {
   evaluateLabOnServer,
   fetchCurrentUser,
@@ -140,7 +140,7 @@ export function SimulatorWorkspace({
 
   useEffect(() => {
     try {
-      const savedHeight = Number(window.localStorage.getItem("skillforge.terminalHeight.v1"));
+      const savedHeight = Number(window.localStorage.getItem("exilo.terminalHeight.v1"));
       if (Number.isFinite(savedHeight) && savedHeight >= 110 && savedHeight <= 720) {
         setTerminalHeight(savedHeight);
       }
@@ -179,7 +179,7 @@ export function SimulatorWorkspace({
 
   useEffect(() => {
     try {
-      window.localStorage.setItem("skillforge.terminalHeight.v1", String(Math.round(terminalHeight)));
+      window.localStorage.setItem("exilo.terminalHeight.v1", String(Math.round(terminalHeight)));
     } catch {
       // ignore storage errors
     }
@@ -276,10 +276,10 @@ export function SimulatorWorkspace({
     const onAuthChanged = () => {
       void hydrate();
     };
-    window.addEventListener("skillforge-auth-changed", onAuthChanged);
+    window.addEventListener("exilo-auth-changed", onAuthChanged);
     return () => {
       active = false;
-      window.removeEventListener("skillforge-auth-changed", onAuthChanged);
+      window.removeEventListener("exilo-auth-changed", onAuthChanged);
     };
   }, [storageKey, presetId, lab?.id]);
 

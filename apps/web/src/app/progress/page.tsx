@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, MotionConfig } from "framer-motion";
-import { AZ104_COURSE, LABS, LESSONS, type CurriculumModule, type UserActivityState } from "@skillforge/shared";
+import { AZ104_COURSE, LABS, LESSONS, type CurriculumModule, type UserActivityState } from "@exilo/shared";
 import { ArrowRight, BookOpen, Check, CheckCircle2, FlaskConical, Wrench } from "lucide-react";
 import {
   DEFAULT_ACTIVITY,
@@ -20,8 +20,8 @@ export default function ProgressPage() {
   useEffect(() => {
     setActivity(loadActivity());
     const handler = () => setActivity(loadActivity());
-    window.addEventListener("skillforge-activity-updated", handler);
-    return () => window.removeEventListener("skillforge-activity-updated", handler);
+    window.addEventListener("exilo-activity-updated", handler);
+    return () => window.removeEventListener("exilo-activity-updated", handler);
   }, []);
 
   const isTopicDone = (topic: CurriculumModule["topics"][number]) => {

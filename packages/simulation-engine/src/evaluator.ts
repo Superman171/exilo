@@ -1,4 +1,4 @@
-import type { LabDefinition, LabTaskSpec } from "@skillforge/shared";
+import type { LabDefinition, LabTaskSpec } from "@exilo/shared";
 import { cidrOverlapsCidr, parseCidr } from "./cidr.js";
 import { getNsgs, getSubnets, getVNets, getVms } from "./networking.js";
 import { evaluateNsgTraffic } from "./nsg.js";
