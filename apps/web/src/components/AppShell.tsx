@@ -7,15 +7,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Moon, Search, Settings, Sun, TerminalSquare, User } from "lucide-react";
 import { fetchCurrentUser, logoutAccount, type AuthUser } from "@/lib/api";
 import { loadTheme, saveTheme } from "@/lib/storage";
+import { SiteFooter } from "./SiteFooter";
 
 const CommandPalette = dynamic(
   () => import("./CommandPalette").then((m) => m.CommandPalette),
   { ssr: false }
-);
-
-const SiteFooter = dynamic(
-  () => import("./SiteFooter").then((m) => m.SiteFooter),
-  { ssr: true }
 );
 
 const NAV_ITEMS = [
