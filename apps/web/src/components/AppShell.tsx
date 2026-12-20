@@ -5,7 +5,14 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Moon, Search, Settings, Sun, User } from "lucide-react";
-import { fetchCurrentUser, logoutAccount, type AuthUser } from "@/lib/api";
+import {
+  AUTH_CACHE_KEY,
+  fetchCurrentUser,
+  loadCachedAuthUser,
+  logoutAccount,
+  saveCachedAuthUser,
+  type AuthUser
+} from "@/lib/api";
 import { loadActivity, loadTheme, saveActivity, saveTheme } from "@/lib/storage";
 import { SiteFooter } from "./SiteFooter";
 
@@ -58,10 +65,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }
     };
 
+    // Immediately show cached signed-in user across all tabs without flashing "Sign in"
+    const cached = loadCachedAuthUser();
+    if (cached) {
+      syncUserProfile(cached);
+    }
+
     void fetchCurrentUser().then(syncUserProfile);
 
     const onAuthChanged = () => {
+      const latestCached = loadCachedAuthUser();
+      setUser(latestCached);
       void fetchCurrentUser().then(syncUserProfile);
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === AUTH_CACHE_KEY) {
+        syncUserProfile(loadCachedAuthUser());
+      }
     };
     const onRequireAuth = (e: Event) => {
       const detail = (e as CustomEvent<{ redirectTo?: string }>).detail;
@@ -69,9 +89,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       router.push(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
     };
     window.addEventListener("exilo-auth-changed", onAuthChanged);
+    window.addEventListener("storage", onStorage);
     window.addEventListener("exilo-require-auth", onRequireAuth);
     return () => {
       window.removeEventListener("exilo-auth-changed", onAuthChanged);
+      window.removeEventListener("storage", onStorage);
       window.removeEventListener("exilo-require-auth", onRequireAuth);
     };
   }, [router]);
@@ -103,6 +125,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     try {
       await logoutAccount();
     } finally {
+      saveCachedAuthUser(null);
       setUser(null);
       const act = loadActivity();
       saveActivity({

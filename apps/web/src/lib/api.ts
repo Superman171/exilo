@@ -3,8 +3,39 @@
 import type { LabMode } from "@exilo/shared";
 import type { LabEvaluationResult, SimulationState } from "@exilo/simulation-engine";
 
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://localhost:4000";
+// Always call same-origin /api/* (proxied by Next.js rewrites to exilo-api)
+// so auth cookies are 100% first-party across all browsers and tabs.
+export const API_BASE = "";
+
+export const AUTH_CACHE_KEY = "exilo.auth.user.v1";
+
+export function loadCachedAuthUser(): AuthUser | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(AUTH_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AuthUser;
+    if (parsed && typeof parsed.id === "string" && typeof parsed.username === "string") {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCachedAuthUser(user: AuthUser | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (user) {
+      window.localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify(user));
+    } else {
+      window.localStorage.removeItem(AUTH_CACHE_KEY);
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 export interface AuthUser {
   id: string;
@@ -150,15 +181,18 @@ export async function fetchCurrentUser(): Promise<AuthUser | null> {
   try {
     const signal =
       typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
-        ? AbortSignal.timeout(2500)
+        ? AbortSignal.timeout(8000)
         : undefined;
     const data = await apiFetch<{ user: AuthUser | null }>("/api/auth/me", {
       method: "GET",
       signal
     });
-    return data.user ?? null;
+    const confirmedUser = data.user ?? null;
+    saveCachedAuthUser(confirmedUser);
+    return confirmedUser;
   } catch {
-    return null;
+    // Keep cached user on transient network/cold-start failure instead of flashing "Sign in"
+    return loadCachedAuthUser();
   }
 }
 
@@ -171,6 +205,7 @@ export async function updateUserProfile(payload: {
     method: "PUT",
     body: JSON.stringify(payload)
   });
+  saveCachedAuthUser(data.user);
   return data.user;
 }
 
@@ -179,6 +214,7 @@ export async function loginWithEmail(email: string, password: string): Promise<A
     method: "POST",
     body: JSON.stringify({ email, password })
   });
+  saveCachedAuthUser(data.user);
   return data.user;
 }
 
@@ -219,7 +255,11 @@ export async function resendVerificationCode(email: string): Promise<{ ok: boole
 }
 
 export async function logoutAccount(): Promise<void> {
-  await apiFetch<{ ok: boolean }>("/api/auth/logout", { method: "POST" });
+  try {
+    await apiFetch<{ ok: boolean }>("/api/auth/logout", { method: "POST" });
+  } finally {
+    saveCachedAuthUser(null);
+  }
 }
 
 export async function evaluateLabOnServer(params: {
