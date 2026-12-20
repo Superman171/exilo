@@ -1,12 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Moon, Search, Settings, Sun, TerminalSquare, User } from "lucide-react";
-import { CommandPalette } from "./CommandPalette";
 import { fetchCurrentUser, logoutAccount, type AuthUser } from "@/lib/api";
 import { loadTheme, saveTheme } from "@/lib/storage";
+
+const CommandPalette = dynamic(
+  () => import("./CommandPalette").then((m) => m.CommandPalette),
+  { ssr: false }
+);
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard" },
@@ -255,7 +260,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </footer>
       )}
 
-      <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
+      {searchOpen && (
+        <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
+      )}
     </div>
   );
 }

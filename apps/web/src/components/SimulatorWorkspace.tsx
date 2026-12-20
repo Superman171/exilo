@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -61,8 +62,19 @@ import {
   Trash2,
   XCircle
 } from "lucide-react";
-import { TopologyCanvas } from "./TopologyCanvas";
 import { recordLabAttempt } from "@/lib/storage";
+
+const TopologyCanvas = dynamic(
+  () => import("./TopologyCanvas").then((m) => m.TopologyCanvas),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full w-full items-center justify-center bg-canvas font-mono text-xs text-slate-400">
+        Loading topology canvas…
+      </div>
+    )
+  }
+);
 
 interface SimulatorWorkspaceProps {
   storageKey: string;

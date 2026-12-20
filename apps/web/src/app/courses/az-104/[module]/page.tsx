@@ -5,6 +5,10 @@ import { ArrowLeft } from "lucide-react";
 import { LinkedInShareButton } from "@/components/LinkedInShareModal";
 import { ModuleTopicChecklist } from "@/components/ModuleTopicChecklist";
 
+export function generateStaticParams() {
+  return AZ104_COURSE.modules.map((m) => ({ module: m.slug }));
+}
+
 export default async function ModulePage({
   params
 }: {

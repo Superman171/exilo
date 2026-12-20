@@ -2,6 +2,10 @@ import { notFound } from "next/navigation";
 import { LABS } from "@exilo/shared";
 import { SimulatorWorkspace } from "@/components/SimulatorWorkspace";
 
+export function generateStaticParams() {
+  return LABS.map((l) => ({ challengeId: l.id }));
+}
+
 export default async function ChallengeWorkspacePage({
   params
 }: {
