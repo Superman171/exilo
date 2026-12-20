@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { DEFAULT_ACTIVITY, loadActivity, saveActivity } from "@/lib/storage";
 
 export default function SettingsPage() {
@@ -43,11 +44,19 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
-      <div className="border-b border-border pb-6">
-        <h1 className="text-3xl font-semibold tracking-tight text-fg">Settings</h1>
-        <p className="mt-1.5 text-sm text-fg-muted">
-          Manage your learner profile displayed on your dashboard and public portfolio.
-        </p>
+      <div className="flex flex-col justify-between gap-3 border-b border-border pb-6 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight text-fg">Settings</h1>
+          <p className="mt-1.5 text-sm text-fg-muted">
+            Manage your learner profile displayed on your dashboard and public portfolio.
+          </p>
+        </div>
+        <Link
+          href="/profile"
+          className="inline-flex shrink-0 items-center text-xs font-medium text-accent hover:underline"
+        >
+          View Profile &amp; Portfolio →
+        </Link>
       </div>
 
       <form onSubmit={handleSave} className="mt-8 space-y-5 rounded-lg border border-border bg-bg-elevated p-6">

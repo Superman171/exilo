@@ -205,13 +205,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <div className="truncate text-[11px] text-fg-muted">{user.email}</div>
                     </div>
                     <Link
-                      href={`/portfolio/${encodeURIComponent(user.username)}`}
+                      href="/profile"
                       role="menuitem"
                       onClick={() => setProfileOpen(false)}
                       className="flex items-center gap-2 px-3 py-2 text-xs text-fg hover:bg-bg-subtle"
                     >
                       <User className="h-3.5 w-3.5 text-fg-muted" />
-                      Portfolio
+                      Profile &amp; Portfolio
                     </Link>
                     <Link
                       href="/settings"

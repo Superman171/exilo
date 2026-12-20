@@ -25,7 +25,7 @@ const FOOTER_COLUMNS = [
     heading: "Resources",
     links: [
       { href: "/glossary", label: "Glossary" },
-      { href: "/portfolio/learner", label: "Portfolio" },
+      { href: "/profile", label: "Profile" },
       { href: "/settings", label: "Settings" }
     ]
   }
