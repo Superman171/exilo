@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Moon, Search, Settings, Sun, User } from "lucide-react";
 import { fetchCurrentUser, logoutAccount, type AuthUser } from "@/lib/api";
-import { loadTheme, saveTheme } from "@/lib/storage";
+import { loadActivity, loadTheme, saveActivity, saveTheme } from "@/lib/storage";
 import { SiteFooter } from "./SiteFooter";
 
 const CommandPalette = dynamic(
@@ -36,10 +36,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const initial = loadTheme();
     setTheme(initial);
     document.documentElement.classList.toggle("dark", initial === "dark");
-    void fetchCurrentUser().then((u) => setUser(u));
+    const syncUserProfile = (u: AuthUser | null) => {
+      setUser(u);
+      if (!u) return;
+      const act = loadActivity();
+      const nextHeadline = u.headline || act.profile.headline;
+      if (
+        act.profile.displayName !== u.displayName ||
+        act.profile.username !== u.username ||
+        act.profile.headline !== nextHeadline
+      ) {
+        saveActivity({
+          ...act,
+          profile: {
+            ...act.profile,
+            displayName: u.displayName,
+            username: u.username,
+            headline: nextHeadline
+          }
+        });
+      }
+    };
+
+    void fetchCurrentUser().then(syncUserProfile);
 
     const onAuthChanged = () => {
-      void fetchCurrentUser().then((u) => setUser(u));
+      void fetchCurrentUser().then(syncUserProfile);
     };
     const onRequireAuth = (e: Event) => {
       const detail = (e as CustomEvent<{ redirectTo?: string }>).detail;
@@ -82,6 +104,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       await logoutAccount();
     } finally {
       setUser(null);
+      const act = loadActivity();
+      saveActivity({
+        ...act,
+        profile: {
+          ...act.profile,
+          displayName: "Learner",
+          username: "learner"
+        }
+      });
       window.dispatchEvent(new Event("exilo-auth-changed"));
     }
   };

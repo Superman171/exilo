@@ -396,8 +396,85 @@ app.post("/api/auth/logout", async (req, res, next) => {
   }
 });
 
-app.get("/api/auth/me", (req, res) => {
-  res.json({ user: req.user ?? null });
+app.get("/api/auth/me", async (req, res, next) => {
+  try {
+    if (!req.user) {
+      res.json({ user: null });
+      return;
+    }
+    const settings = await prisma.portfolioSettings.findUnique({
+      where: { userId: req.user.id },
+      select: { headline: true }
+    });
+    res.json({
+      user: {
+        ...req.user,
+        headline: settings?.headline ?? "Cloud Engineering Track · AZ-104"
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const updateProfileSchema = z.object({
+  displayName: z.string().trim().min(1).max(80),
+  username: z
+    .string()
+    .trim()
+    .min(3)
+    .max(32)
+    .regex(/^[a-zA-Z0-9_-]+$/, "Username may only contain letters, numbers, underscores, and hyphens"),
+  headline: z.string().trim().max(160).optional()
+});
+
+app.put("/api/auth/profile", requireAuth, async (req, res, next) => {
+  try {
+    const parsed = updateProfileSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Invalid profile fields", details: parsed.error.flatten() });
+      return;
+    }
+
+    const userId = req.user!.id;
+    const nextUsername = parsed.data.username.toLowerCase();
+    const nextDisplayName = parsed.data.displayName;
+    const nextHeadline = parsed.data.headline ?? "Cloud Engineering Track · AZ-104";
+
+    if (nextUsername !== req.user!.username) {
+      const taken = await prisma.user.findUnique({
+        where: { username: nextUsername },
+        select: { id: true }
+      });
+      if (taken && taken.id !== userId) {
+        res.status(409).json({ error: "Username is already taken" });
+        return;
+      }
+    }
+
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        displayName: nextDisplayName,
+        username: nextUsername,
+        portfolioSettings: {
+          upsert: {
+            create: { isPublic: true, headline: nextHeadline },
+            update: { headline: nextHeadline }
+          }
+        }
+      }
+    });
+
+    res.json({
+      user: {
+        ...toSafeUser(updated),
+        headline: nextHeadline
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 // ---------------------------------------------------------------------------

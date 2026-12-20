@@ -2,15 +2,19 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { fetchCurrentUser, updateUserProfile, type AuthUser } from "@/lib/api";
 import { DEFAULT_ACTIVITY, loadActivity, saveActivity } from "@/lib/storage";
 
 export default function SettingsPage() {
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [displayName, setDisplayName] = useState(DEFAULT_ACTIVITY.profile.displayName);
   const [username, setUsername] = useState(DEFAULT_ACTIVITY.profile.username);
   const [headline, setHeadline] = useState(DEFAULT_ACTIVITY.profile.headline);
   const [linkedInUrl, setLinkedInUrl] = useState("");
   const [linkedInError, setLinkedInError] = useState("");
+  const [saveError, setSaveError] = useState("");
   const [savedNotice, setSavedNotice] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const act = loadActivity();
@@ -18,28 +22,62 @@ export default function SettingsPage() {
     setUsername(act.profile.username);
     setHeadline(act.profile.headline);
     setLinkedInUrl(act.profile.linkedInUrl ?? "");
+
+    void fetchCurrentUser().then((u) => {
+      if (!u) return;
+      setAuthUser(u);
+      setDisplayName(u.displayName);
+      setUsername(u.username);
+      if (u.headline) setHeadline(u.headline);
+    });
   }, []);
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSaveError("");
+    setSavedNotice("");
+
     const cleanedLi = linkedInUrl.trim();
     if (cleanedLi && !/^https:\/\/(www\.)?linkedin\.com\/in\/[a-zA-Z0-9_-]+\/?$/i.test(cleanedLi)) {
       setLinkedInError("Enter a valid LinkedIn profile URL (e.g. https://www.linkedin.com/in/your-name)");
       return;
     }
     setLinkedInError("");
-    const act = loadActivity();
-    saveActivity({
-      ...act,
-      profile: {
-        displayName: displayName.trim() || "Learner",
-        username: username.trim().toLowerCase().replace(/[^a-z0-9-_]/g, "") || "learner",
-        headline: headline.trim(),
-        linkedInUrl: cleanedLi || undefined
+
+    const nextDisplayName = displayName.trim() || "Learner";
+    const nextUsername = username.trim().toLowerCase().replace(/[^a-z0-9-_]/g, "") || "learner";
+    const nextHeadline = headline.trim() || "Cloud Engineering Track · AZ-104";
+
+    setSaving(true);
+    try {
+      if (authUser) {
+        const updated = await updateUserProfile({
+          displayName: nextDisplayName,
+          username: nextUsername,
+          headline: nextHeadline
+        });
+        setAuthUser(updated);
       }
-    });
-    setSavedNotice("Settings saved locally.");
-    setTimeout(() => setSavedNotice(""), 2500);
+
+      const act = loadActivity();
+      saveActivity({
+        ...act,
+        profile: {
+          displayName: nextDisplayName,
+          username: nextUsername,
+          headline: nextHeadline,
+          linkedInUrl: cleanedLi || undefined
+        }
+      });
+
+      window.dispatchEvent(new Event("exilo-auth-changed"));
+      setSavedNotice(authUser ? "Profile synced to your account." : "Settings saved locally.");
+      setTimeout(() => setSavedNotice(""), 2500);
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : "Could not save profile");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -65,6 +103,8 @@ export default function SettingsPage() {
           <input
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
+            required
+            maxLength={80}
             className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none"
           />
         </div>
@@ -73,6 +113,9 @@ export default function SettingsPage() {
           <input
             value={username}
             onChange={(e) => setUsername(e.target.value)}
+            required
+            minLength={3}
+            maxLength={32}
             className="w-full rounded-md border border-border bg-bg px-3 py-2 font-mono text-sm text-fg focus:border-accent focus:outline-none"
           />
         </div>
@@ -81,6 +124,7 @@ export default function SettingsPage() {
           <input
             value={headline}
             onChange={(e) => setHeadline(e.target.value)}
+            maxLength={160}
             className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none"
           />
         </div>
@@ -109,12 +153,20 @@ export default function SettingsPage() {
           </p>
           {linkedInError && <p className="mt-1 text-xs text-danger">{linkedInError}</p>}
         </div>
+
+        {saveError && (
+          <div className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-800 dark:border-red-500/40 dark:bg-red-950/50 dark:text-red-200">
+            {saveError}
+          </div>
+        )}
+
         <div className="flex items-center gap-3">
           <button
             type="submit"
-            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover"
+            disabled={saving}
+            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
           >
-            Save preferences
+            {saving ? "Saving…" : "Save preferences"}
           </button>
           {savedNotice && <span className="text-xs text-success">{savedNotice}</span>}
         </div>

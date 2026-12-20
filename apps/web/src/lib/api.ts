@@ -12,6 +12,7 @@ export interface AuthUser {
   username: string;
   displayName: string;
   role: string;
+  headline?: string;
   createdAt: string;
 }
 
@@ -159,6 +160,18 @@ export async function fetchCurrentUser(): Promise<AuthUser | null> {
   } catch {
     return null;
   }
+}
+
+export async function updateUserProfile(payload: {
+  displayName: string;
+  username: string;
+  headline?: string;
+}): Promise<AuthUser> {
+  const data = await apiFetch<{ user: AuthUser }>("/api/auth/profile", {
+    method: "PUT",
+    body: JSON.stringify(payload)
+  });
+  return data.user;
 }
 
 export async function loginWithEmail(email: string, password: string): Promise<AuthUser> {

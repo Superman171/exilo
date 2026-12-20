@@ -11,6 +11,7 @@ import {
   ShieldCheck
 } from "lucide-react";
 import { loginWithEmail, registerAccount } from "@/lib/api";
+import { loadActivity, saveActivity } from "@/lib/storage";
 
 interface AuthPageViewProps {
   mode: "login" | "register";
@@ -60,7 +61,17 @@ export function AuthPageView({ mode }: AuthPageViewProps) {
         router.push(`/verify-email?${qs.toString()}`);
         return;
       } else {
-        await loginWithEmail(email, password);
+        const loggedIn = await loginWithEmail(email, password);
+        const act = loadActivity();
+        saveActivity({
+          ...act,
+          profile: {
+            ...act.profile,
+            displayName: loggedIn.displayName,
+            username: loggedIn.username,
+            headline: loggedIn.headline || act.profile.headline
+          }
+        });
       }
       window.dispatchEvent(new Event("exilo-auth-changed"));
       router.push(nextPath);
