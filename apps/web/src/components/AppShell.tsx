@@ -13,6 +13,11 @@ const CommandPalette = dynamic(
   { ssr: false }
 );
 
+const SiteFooter = dynamic(
+  () => import("./SiteFooter").then((m) => m.SiteFooter),
+  { ssr: true }
+);
+
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/courses/az-104", label: "Learn" },
@@ -244,21 +249,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <main>{children}</main>
 
-      {!isSimulatorRoute && (
-        <footer className="mt-20 border-t border-border bg-bg-subtle/40">
-          <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-xs text-fg-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div>
-              <span className="font-medium tracking-wide text-fg">EXILO</span> — Experience the possible. Browser-based simulation platform; no real cloud resources are deployed.
-            </div>
-            <div className="flex items-center gap-5">
-              <Link href="/courses/az-104" className="hover:text-fg">AZ-104 Path</Link>
-              <Link href="/glossary" className="hover:text-fg">Glossary</Link>
-              <Link href="/portfolio/learner" className="hover:text-fg">Portfolio</Link>
-              <Link href="/settings" className="hover:text-fg">Settings</Link>
-            </div>
-          </div>
-        </footer>
-      )}
+      {!isSimulatorRoute && <SiteFooter />}
 
       {searchOpen && (
         <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />

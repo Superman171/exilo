@@ -193,7 +193,103 @@ html:not(.dark) .sf-canvas-theme button.bg-accent * {
   color: #ffffff;
 }
 
+/* EXILO Brand Finale Footer (Amoh-inspired atmospheric footer) */
+@keyframes exilo-block-enter {
+  from {
+    transform: translateY(140%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: var(--block-opacity, 1);
+  }
+}
+
+@keyframes exilo-block-glow {
+  0%,
+  100% {
+    opacity: calc(var(--block-opacity, 1) * 0.72);
+    box-shadow: 0 0 0 rgba(56, 189, 248, 0);
+  }
+  50% {
+    opacity: var(--block-opacity, 1);
+    box-shadow: 0 0 28px rgba(56, 189, 248, 0.22);
+  }
+}
+
+@keyframes exilo-word-unveil {
+  from {
+    clip-path: inset(100% 0 0 0);
+    transform: translateY(24px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: translateY(0);
+  }
+}
+
+@keyframes exilo-brand-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 100% 50%;
+  }
+}
+
+.exilo-finale-field {
+  mask-image: linear-gradient(transparent, #000 28%, #000 85%, transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 28%, #000 85%, transparent);
+}
+
+.exilo-emblem-block {
+  background: linear-gradient(110deg, #1e40af, #3b82f6 45%, #7dd3fc 70%, #38bdf8);
+  background-size: 180% 100%;
+  opacity: 0;
+  transform: translateY(140%);
+  will-change: transform, opacity, background-position;
+}
+
+.exilo-finale-started .exilo-emblem-block {
+  animation:
+    exilo-block-enter 0.6s cubic-bezier(0.16, 1, 0.3, 1) var(--enter-delay, 0s) forwards,
+    exilo-block-glow 2.4s ease-in-out var(--glow-delay, 0.6s) infinite,
+    exilo-brand-shimmer 13s ease-in-out infinite alternate;
+}
+
+.exilo-brand-word {
+  background: linear-gradient(
+    110deg,
+    #1e3a8a 2%,
+    #3b82f6 34%,
+    #93c5fd 54%,
+    #22d3ee 76%,
+    #1d4ed8 98%
+  );
+  background-size: 180% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  clip-path: inset(100% 0 0 0);
+  transform: translateY(24px);
+  will-change: clip-path, transform, background-position;
+}
+
+.exilo-finale-started .exilo-brand-word {
+  animation:
+    exilo-word-unveil 1.35s cubic-bezier(0.16, 1, 0.3, 1) 0.45s forwards,
+    exilo-brand-shimmer 13s ease-in-out infinite alternate;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .exilo-emblem-block {
+    opacity: var(--block-opacity, 1);
+    transform: none;
+  }
+  .exilo-brand-word {
+    clip-path: none;
+    transform: none;
+  }
   *,
   *::before,
   *::after {
