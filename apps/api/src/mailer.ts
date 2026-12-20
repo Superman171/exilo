@@ -1,6 +1,8 @@
+import nodemailer from "nodemailer";
+
 export interface SendVerificationEmailResult {
   delivered: boolean;
-  provider: "resend" | "console";
+  provider: "smtp" | "resend" | "console";
   error?: string;
 }
 
@@ -9,16 +11,6 @@ export async function sendVerificationEmail(params: {
   displayName: string;
   code: string;
 }): Promise<SendVerificationEmailResult> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.MAIL_FROM?.trim() || "EXILO <onboarding@resend.dev>";
-
-  if (!apiKey) {
-    console.log(
-      `[EXILO Mailer] RESEND_API_KEY not configured. Verification code for ${params.to}: ${params.code}`
-    );
-    return { delivered: false, provider: "console" };
-  }
-
   const subject = `${params.code} is your EXILO verification code`;
   const text = [
     `Hi ${params.displayName},`,
@@ -49,6 +41,49 @@ export async function sendVerificationEmail(params: {
       </p>
     </div>
   `.trim();
+
+  // 1. Prefer SMTP (e.g. Gmail App Password — works to any email without a custom domain)
+  const smtpUser = process.env.SMTP_USER?.trim();
+  const smtpPass = process.env.SMTP_PASS?.trim();
+  if (smtpUser && smtpPass) {
+    const host = process.env.SMTP_HOST?.trim() || "smtp.gmail.com";
+    const port = Number(process.env.SMTP_PORT || 465);
+    const from = process.env.SMTP_FROM?.trim() || `EXILO <${smtpUser}>`;
+
+    try {
+      const transporter = nodemailer.createTransport({
+        host,
+        port,
+        secure: port === 465,
+        auth: { user: smtpUser, pass: smtpPass }
+      });
+
+      await transporter.sendMail({
+        from,
+        to: params.to,
+        subject,
+        text,
+        html
+      });
+
+      return { delivered: true, provider: "smtp" };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "SMTP error";
+      console.error(`[EXILO Mailer] SMTP error: ${msg}`);
+      return { delivered: false, provider: "smtp", error: msg };
+    }
+  }
+
+  // 2. Fallback to Resend API if configured
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.MAIL_FROM?.trim() || "EXILO <onboarding@resend.dev>";
+
+  if (!apiKey) {
+    console.log(
+      `[EXILO Mailer] No SMTP_USER/SMTP_PASS or RESEND_API_KEY configured. Verification code for ${params.to}: ${params.code}`
+    );
+    return { delivered: false, provider: "console" };
+  }
 
   try {
     const res = await fetch("https://api.resend.com/emails", {

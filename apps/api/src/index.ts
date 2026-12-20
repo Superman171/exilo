@@ -169,7 +169,7 @@ async function issueAndSendVerificationCode(user: {
   id: string;
   email: string;
   displayName: string;
-}): Promise<{ delivered: boolean; provider: "resend" | "console"; devCode?: string }> {
+}): Promise<{ delivered: boolean; provider: "smtp" | "resend" | "console"; devCode?: string }> {
   const code = generateVerificationCode();
   const expiresAt = new Date(Date.now() + VERIFICATION_CODE_TTL_MS);
 
