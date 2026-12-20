@@ -916,6 +916,10 @@ app.use(
   }
 );
 
-app.listen(PORT, () => {
-  console.log(`EXILO API listening on http://localhost:${PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`EXILO API listening on http://localhost:${PORT}`);
+  });
+}
+
+export default app;
