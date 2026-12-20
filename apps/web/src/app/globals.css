@@ -1,0 +1,205 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #fafaf8;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #f2f2ee;
+  --border: #e4e4de;
+  --border-strong: #cfcfc7;
+  --text: #16181d;
+  --text-muted: #5b606a;
+  --text-subtle: #7c828e;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-cyan: #0891b2;
+  --success: #15803d;
+  --warning: #b45309;
+  --error: #dc2626;
+  --canvas-bg: #f4f6f9;
+  --canvas-grid: #d4dae3;
+  --canvas-surface: #ffffff;
+  --canvas-border: #d8dee8;
+}
+
+.dark {
+  --bg: #0f1115;
+  --bg-elevated: #161920;
+  --bg-subtle: #1e222b;
+  --border: #262b36;
+  --border-strong: #343b4a;
+  --text: #f1f3f5;
+  --text-muted: #9ca3af;
+  --text-subtle: #6b7280;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-cyan: #22d3ee;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --error: #ef4444;
+  --canvas-bg: #090c12;
+  --canvas-grid: #19202e;
+  --canvas-surface: #111620;
+  --canvas-border: #232b3b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle engineering kbd badges */
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.125rem 0.375rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  line-height: 1.25;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+/* React Flow polish on themed technical canvas */
+.react-flow__controls {
+  box-shadow: none !important;
+  border: 1px solid var(--canvas-border) !important;
+  background: var(--canvas-surface) !important;
+  border-radius: 6px !important;
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  background: var(--canvas-surface) !important;
+  border-bottom: 1px solid var(--canvas-border) !important;
+  fill: #475569 !important;
+}
+
+.react-flow__controls-button:hover {
+  background: #e2e8f0 !important;
+  fill: #0f172a !important;
+}
+
+.dark .react-flow__controls-button {
+  fill: #94a3b8 !important;
+}
+
+.dark .react-flow__controls-button:hover {
+  background: #1d2536 !important;
+  fill: #e2e8f0 !important;
+}
+
+/* Light-mode canvas readability: dark text on light surfaces; turns dark only when html.dark is active */
+html:not(.dark) .sf-canvas-theme {
+  color: #1e293b;
+}
+
+html:not(.dark) .sf-canvas-theme .text-white:not(.bg-blue-600):not(.bg-cyan-600):not(.bg-emerald-600):not(.bg-red-600):not(.bg-amber-600):not(.bg-accent) {
+  color: #0f172a;
+}
+
+html:not(.dark) .sf-canvas-theme .text-slate-100,
+html:not(.dark) .sf-canvas-theme .text-slate-200 {
+  color: #1e293b;
+}
+
+html:not(.dark) .sf-canvas-theme .text-slate-300 {
+  color: #334155;
+}
+
+html:not(.dark) .sf-canvas-theme .text-slate-400 {
+  color: #475569;
+}
+
+html:not(.dark) .sf-canvas-theme .text-slate-500 {
+  color: #64748b;
+}
+
+html:not(.dark) .sf-canvas-theme .text-blue-200,
+html:not(.dark) .sf-canvas-theme .text-blue-300 {
+  color: #1d4ed8;
+}
+
+html:not(.dark) .sf-canvas-theme .text-cyan-200,
+html:not(.dark) .sf-canvas-theme .text-cyan-300,
+html:not(.dark) .sf-canvas-theme .text-cyan-400 {
+  color: #0e7490;
+}
+
+html:not(.dark) .sf-canvas-theme .text-emerald-200,
+html:not(.dark) .sf-canvas-theme .text-emerald-300,
+html:not(.dark) .sf-canvas-theme .text-emerald-400 {
+  color: #15803d;
+}
+
+html:not(.dark) .sf-canvas-theme .text-amber-200,
+html:not(.dark) .sf-canvas-theme .text-amber-300,
+html:not(.dark) .sf-canvas-theme .text-amber-400 {
+  color: #b45309;
+}
+
+html:not(.dark) .sf-canvas-theme .text-red-200,
+html:not(.dark) .sf-canvas-theme .text-red-300,
+html:not(.dark) .sf-canvas-theme .text-red-400 {
+  color: #b91c1c;
+}
+
+html:not(.dark) .sf-canvas-theme .hover\:bg-slate-800:hover {
+  background-color: #e2e8f0;
+}
+
+html:not(.dark) .sf-canvas-theme .bg-blue-950\/15,
+html:not(.dark) .sf-canvas-theme .bg-blue-950\/20 {
+  background-color: #eff6ff;
+}
+
+html:not(.dark) .sf-canvas-theme .bg-cyan-950\/20 {
+  background-color: #ecfeff;
+}
+
+html:not(.dark) .sf-canvas-theme .bg-emerald-950\/20 {
+  background-color: #f0fdf4;
+}
+
+html:not(.dark) .sf-canvas-theme .bg-amber-950\/20 {
+  background-color: #fffbeb;
+}
+
+html:not(.dark) .sf-canvas-theme .bg-red-950\/20 {
+  background-color: #fef2f2;
+}
+
+html:not(.dark) .sf-canvas-theme .bg-slate-900\/40 {
+  background-color: #f1f5f9;
+}
+
+/* Keep solid action buttons crisp white in light mode */
+html:not(.dark) .sf-canvas-theme button.bg-blue-600 *,
+html:not(.dark) .sf-canvas-theme button.bg-cyan-600 *,
+html:not(.dark) .sf-canvas-theme button.bg-emerald-600 *,
+html:not(.dark) .sf-canvas-theme button.bg-red-600 *,
+html:not(.dark) .sf-canvas-theme button.bg-accent * {
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

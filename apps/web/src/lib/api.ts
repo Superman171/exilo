@@ -1,0 +1,209 @@
+"use client";
+
+import type { LabMode } from "@skillforge/shared";
+import type { LabEvaluationResult, SimulationState } from "@skillforge/simulation-engine";
+
+export const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://localhost:4000";
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  username: string;
+  displayName: string;
+  role: string;
+  createdAt: string;
+}
+
+export interface ServerLabEvaluation extends LabEvaluationResult {
+  evaluatedBy?: "server";
+  attemptId?: string;
+}
+
+export interface MentorHintResponse {
+  provider: string;
+  level: 1 | 2 | 3;
+  title: string;
+  message: string;
+  focusResource?: string;
+  suggestedAction?: string;
+  remainingFailures?: number;
+}
+
+export async function requestMentorHint(params: {
+  labId?: string;
+  lessonId?: string;
+  state?: SimulationState;
+  hintLevel: 1 | 2 | 3;
+  question?: string;
+}): Promise<MentorHintResponse> {
+  return await apiFetch<MentorHintResponse>("/api/mentor/hint", {
+    method: "POST",
+    body: JSON.stringify(params)
+  });
+}
+
+export interface AccountLessonNote {
+  lessonSlug: string;
+  content: string;
+  updatedAt: string | null;
+}
+
+export async function fetchLessonNote(lessonSlug: string): Promise<AccountLessonNote> {
+  return await apiFetch<AccountLessonNote>(`/api/notes/${encodeURIComponent(lessonSlug)}`, {
+    method: "GET"
+  });
+}
+
+export async function saveLessonNote(lessonSlug: string, content: string): Promise<AccountLessonNote> {
+  return await apiFetch<AccountLessonNote>(`/api/notes/${encodeURIComponent(lessonSlug)}`, {
+    method: "PUT",
+    body: JSON.stringify({ content })
+  });
+}
+
+export interface ServerWorkspaceSimulation {
+  id: string;
+  workspaceKey: string;
+  state: SimulationState;
+  updatedAt: string;
+}
+
+export async function fetchWorkspaceSimulation(params: {
+  workspaceKey: string;
+  presetId: string;
+  labSlug?: string;
+}): Promise<ServerWorkspaceSimulation> {
+  const qs = new URLSearchParams({ presetId: params.presetId });
+  if (params.labSlug) qs.set("labSlug", params.labSlug);
+  return await apiFetch<ServerWorkspaceSimulation>(
+    `/api/simulations/workspace/${encodeURIComponent(params.workspaceKey)}?${qs.toString()}`,
+    { method: "GET" }
+  );
+}
+
+export async function saveWorkspaceSimulation(params: {
+  workspaceKey: string;
+  state: SimulationState;
+  presetId?: string;
+  labSlug?: string;
+}): Promise<{ id: string; workspaceKey: string; updatedAt: string }> {
+  return await apiFetch<{ id: string; workspaceKey: string; updatedAt: string }>(
+    `/api/simulations/workspace/${encodeURIComponent(params.workspaceKey)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify({
+        state: params.state,
+        presetId: params.presetId,
+        labSlug: params.labSlug
+      })
+    }
+  );
+}
+
+export async function resetWorkspaceSimulation(params: {
+  workspaceKey: string;
+  presetId: string;
+  labSlug?: string;
+}): Promise<ServerWorkspaceSimulation> {
+  return await apiFetch<ServerWorkspaceSimulation>(
+    `/api/simulations/workspace/${encodeURIComponent(params.workspaceKey)}/reset`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        presetId: params.presetId,
+        labSlug: params.labSlug
+      })
+    }
+  );
+}
+
+async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...(init.headers ?? {})
+    }
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const message =
+      typeof (data as { error?: unknown }).error === "string"
+        ? (data as { error: string }).error
+        : `Request failed (${res.status})`;
+    const err = new Error(message) as Error & { status?: number };
+    err.status = res.status;
+    throw err;
+  }
+  return data as T;
+}
+
+export async function fetchCurrentUser(): Promise<AuthUser | null> {
+  try {
+    const data = await apiFetch<{ user: AuthUser }>("/api/auth/me", { method: "GET" });
+    return data.user;
+  } catch {
+    return null;
+  }
+}
+
+export async function loginWithEmail(email: string, password: string): Promise<AuthUser> {
+  const data = await apiFetch<{ user: AuthUser }>("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password })
+  });
+  return data.user;
+}
+
+export async function registerAccount(payload: {
+  email: string;
+  username: string;
+  password: string;
+  displayName: string;
+}): Promise<AuthUser> {
+  const data = await apiFetch<{ user: AuthUser }>("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  });
+  return data.user;
+}
+
+export async function logoutAccount(): Promise<void> {
+  await apiFetch<{ ok: boolean }>("/api/auth/logout", { method: "POST" });
+}
+
+export async function evaluateLabOnServer(params: {
+  labId: string;
+  state: SimulationState;
+  mode: LabMode;
+  hintsUsed: number;
+  durationSeconds?: number;
+}): Promise<ServerLabEvaluation> {
+  try {
+    return await apiFetch<ServerLabEvaluation>(`/api/labs/${encodeURIComponent(params.labId)}/evaluate`, {
+      method: "POST",
+      body: JSON.stringify({
+        state: params.state,
+        mode: params.mode,
+        hintsUsed: params.hintsUsed,
+        durationSeconds: params.durationSeconds ?? 0
+      })
+    });
+  } catch (err) {
+    const status = (err as { status?: number }).status;
+    if (status === 401) {
+      // Guest users still receive deterministic server-side evaluation via /api/validate
+      return await apiFetch<ServerLabEvaluation>("/api/validate", {
+        method: "POST",
+        body: JSON.stringify({
+          labId: params.labId,
+          state: params.state
+        })
+      });
+    }
+    throw err;
+  }
+}

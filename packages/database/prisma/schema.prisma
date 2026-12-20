@@ -1,0 +1,210 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  username     String   @unique
+  passwordHash String
+  displayName  String
+  role         String   @default("USER")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions           Session[]
+  lessonProgress     LessonProgress[]
+  simulationSessions SimulationSession[]
+  labAttempts        LabAttempt[]
+  skillEvidence      SkillEvidence[]
+  lessonNotes        LessonNote[]
+  portfolioSettings  PortfolioSettings?
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Course {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  description String
+  provider    String
+  status      String   @default("interactive")
+  modules     Module[]
+  labs        LabDefinition[]
+}
+
+model Module {
+  id         String   @id @default(cuid())
+  courseId   String
+  slug       String
+  orderIndex Int
+  title      String
+  domain     String
+  status     String   @default("planned")
+
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+
+  @@unique([courseId, slug])
+}
+
+model Lesson {
+  id               String   @id @default(cuid())
+  moduleId         String
+  slug             String   @unique
+  orderIndex       Int
+  title            String
+  estimatedMinutes Int
+  status           String   @default("interactive")
+
+  module   Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  progress LessonProgress[]
+}
+
+model LessonProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  lessonId    String
+  currentStep Int       @default(0)
+  completed   Boolean   @default(false)
+  score       Int?
+  completedAt DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId])
+}
+
+model LabDefinition {
+  id               String @id @default(cuid())
+  slug             String @unique
+  courseId         String
+  moduleSlug       String
+  title            String
+  difficulty       String
+  mode             String
+  estimatedMinutes Int
+  initialStateJson Json
+  rulesJson        Json
+
+  course   Course              @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  sessions SimulationSession[]
+  attempts LabAttempt[]
+}
+
+model SimulationSession {
+  id              String   @id @default(cuid())
+  userId          String
+  labId           String?
+  workspaceKey    String?
+  presetId        String   @default("production-vnet-start")
+  stateJson       Json
+  activityLogJson Json     @default("[]")
+  status          String   @default("active")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lab      LabDefinition?    @relation(fields: [labId], references: [id], onDelete: SetNull)
+  events   SimulationEvent[]
+  attempts LabAttempt[]
+
+  @@unique([userId, workspaceKey])
+  @@index([userId])
+  @@index([userId, labId])
+}
+
+model SimulationEvent {
+  id          String   @id @default(cuid())
+  sessionId   String
+  resourceId  String?
+  eventType   String
+  summary     String
+  payloadJson Json?
+  createdAt   DateTime @default(now())
+
+  session SimulationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+model LabAttempt {
+  id              String   @id @default(cuid())
+  userId          String
+  labId           String
+  sessionId       String?
+  mode            String
+  score           Int
+  maxScore        Int
+  passed          Boolean
+  resultsJson     Json
+  hintsUsed       Int      @default(0)
+  durationSeconds Int      @default(0)
+  submittedAt     DateTime @default(now())
+
+  user    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lab     LabDefinition      @relation(fields: [labId], references: [id], onDelete: Cascade)
+  session SimulationSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, labId])
+}
+
+model SkillEvidence {
+  id         String   @id @default(cuid())
+  userId     String
+  domain     String
+  skillSlug  String
+  sourceType String
+  sourceId   String
+  score      Int
+  earnedAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sourceType, sourceId, skillSlug])
+  @@index([userId])
+}
+
+model LessonNote {
+  id         String   @id @default(cuid())
+  userId     String
+  lessonSlug String
+  content    String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonSlug])
+  @@index([userId])
+}
+
+model PortfolioSettings {
+  userId       String  @id
+  isPublic     Boolean @default(true)
+  headline     String  @default("Cloud Engineering Track · AZ-104")
+  bio          String  @default("")
+  showActivity Boolean @default(true)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
