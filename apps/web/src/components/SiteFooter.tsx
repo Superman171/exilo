@@ -114,7 +114,10 @@ export function SiteFooter() {
 
           const glyphIdx =
             Math.abs(Math.floor((u * 19 + v * 11 + t * 0.9) * 2)) % GLYPHS.length;
-          ctx.fillStyle = `rgba(96, 165, 250, ${Math.min(0.62, alpha).toFixed(3)})`;
+          const isDark = document.documentElement.classList.contains("dark");
+          const maxAlpha = isDark ? 0.62 : 0.42;
+          const rgb = isDark ? "96, 165, 250" : "37, 99, 235";
+          ctx.fillStyle = `rgba(${rgb}, ${Math.min(maxAlpha, alpha).toFixed(3)})`;
           ctx.fillText(GLYPHS[glyphIdx], x, y);
         }
       }
@@ -178,6 +181,14 @@ export function SiteFooter() {
       pointerXRef.current = -1;
     };
 
+    const themeObserver = new MutationObserver(() => {
+      if (inView) drawFrame(performance.now());
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"]
+    });
+
     window.addEventListener("resize", onResize, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
     finaleEl.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -185,6 +196,7 @@ export function SiteFooter() {
 
     return () => {
       observer.disconnect();
+      themeObserver.disconnect();
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
@@ -194,17 +206,17 @@ export function SiteFooter() {
   }, []);
 
   return (
-    <footer className="mt-24 border-t border-white/[0.08] bg-[#080a0f] text-[#eef1f6]">
+    <footer className="mt-24 border-t border-border bg-[#f4f5f2] text-fg transition-colors dark:border-white/[0.08] dark:bg-[#080a0f] dark:text-[#eef1f6]">
       {/* Top navigation & summary band */}
       <div className="mx-auto max-w-[1320px] px-[clamp(20px,4vw,56px)] pt-14 sm:pt-16">
         <div className="grid grid-cols-2 gap-8 pb-12 md:grid-cols-[minmax(0,5fr)_repeat(3,minmax(0,2fr))] md:pb-14">
           {/* Brand summary */}
           <div className="col-span-2 md:col-span-1">
-            <p className="max-w-[23em] text-[15px] leading-[1.55] text-[#838c99]">
+            <p className="max-w-[23em] text-[15px] leading-[1.55] text-fg-muted dark:text-[#838c99]">
               EXILO — Experience the possible. Deterministic browser-based cloud
               simulators and interactive labs for practical engineering mastery.
             </p>
-            <p className="mt-3 font-mono text-[11px] tracking-[0.06em] text-[#555e6b]">
+            <p className="mt-3 font-mono text-[11px] tracking-[0.06em] text-fg-subtle dark:text-[#555e6b]">
               Simulated infrastructure only · No real cloud resources deployed
             </p>
           </div>
@@ -212,7 +224,7 @@ export function SiteFooter() {
           {/* 3 Navigation columns */}
           {FOOTER_COLUMNS.map((col) => (
             <div key={col.heading}>
-              <h4 className="mb-4 mt-1 font-mono text-[11px] font-normal tracking-[0.08em] text-[#555e6b]">
+              <h4 className="mb-4 mt-1 font-mono text-[11px] font-normal tracking-[0.08em] text-fg-subtle dark:text-[#555e6b]">
                 {col.heading}
               </h4>
               <ul className="space-y-2.5">
@@ -220,7 +232,7 @@ export function SiteFooter() {
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="inline-block py-0.5 text-[15px] text-[#b9c2cf] transition-colors duration-200 hover:text-[#eef1f6] hover:underline hover:decoration-white/40 hover:underline-offset-[3px]"
+                      className="inline-block py-0.5 text-[15px] text-fg/80 transition-colors duration-200 hover:text-fg hover:underline hover:decoration-border-strong hover:underline-offset-[3px] dark:text-[#b9c2cf] dark:hover:text-[#eef1f6] dark:hover:decoration-white/40"
                     >
                       {item.label}
                     </Link>

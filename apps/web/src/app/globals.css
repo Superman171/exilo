@@ -243,11 +243,16 @@ html:not(.dark) .sf-canvas-theme button.bg-accent * {
 }
 
 .exilo-emblem-block {
-  background: linear-gradient(110deg, #1e40af, #3b82f6 45%, #7dd3fc 70%, #38bdf8);
+  background: linear-gradient(110deg, #1d4ed8, #2563eb 45%, #0284c7 72%, #0891b2);
   background-size: 180% 100%;
   opacity: 0;
   transform: translateY(140%);
   will-change: transform, opacity, background-position;
+}
+
+.dark .exilo-emblem-block {
+  background: linear-gradient(110deg, #1e40af, #3b82f6 45%, #7dd3fc 70%, #38bdf8);
+  background-size: 180% 100%;
 }
 
 .exilo-finale-started .exilo-emblem-block {
@@ -261,9 +266,9 @@ html:not(.dark) .sf-canvas-theme button.bg-accent * {
   background: linear-gradient(
     110deg,
     #1e3a8a 2%,
-    #3b82f6 34%,
-    #93c5fd 54%,
-    #22d3ee 76%,
+    #2563eb 34%,
+    #0284c7 56%,
+    #0891b2 78%,
     #1d4ed8 98%
   );
   background-size: 180% 100%;
@@ -273,6 +278,21 @@ html:not(.dark) .sf-canvas-theme button.bg-accent * {
   clip-path: inset(100% 0 0 0);
   transform: translateY(24px);
   will-change: clip-path, transform, background-position;
+}
+
+.dark .exilo-brand-word {
+  background: linear-gradient(
+    110deg,
+    #1e3a8a 2%,
+    #3b82f6 34%,
+    #93c5fd 54%,
+    #22d3ee 76%,
+    #1d4ed8 98%
+  );
+  background-size: 180% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }
 
 .exilo-finale-started .exilo-brand-word {
