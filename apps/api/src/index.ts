@@ -230,11 +230,7 @@ app.post("/api/auth/logout", async (req, res, next) => {
 });
 
 app.get("/api/auth/me", (req, res) => {
-  if (!req.user) {
-    res.status(401).json({ error: "Not authenticated" });
-    return;
-  }
-  res.json({ user: req.user });
+  res.json({ user: req.user ?? null });
 });
 
 // ---------------------------------------------------------------------------

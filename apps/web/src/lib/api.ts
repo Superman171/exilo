@@ -147,11 +147,11 @@ export async function fetchCurrentUser(): Promise<AuthUser | null> {
       typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
         ? AbortSignal.timeout(2500)
         : undefined;
-    const data = await apiFetch<{ user: AuthUser }>("/api/auth/me", {
+    const data = await apiFetch<{ user: AuthUser | null }>("/api/auth/me", {
       method: "GET",
       signal
     });
-    return data.user;
+    return data.user ?? null;
   } catch {
     return null;
   }

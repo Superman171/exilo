@@ -224,9 +224,9 @@ export function SiteFooter() {
           {/* 3 Navigation columns */}
           {FOOTER_COLUMNS.map((col) => (
             <div key={col.heading}>
-              <h4 className="mb-4 mt-1 font-mono text-[11px] font-normal tracking-[0.08em] text-fg-subtle dark:text-[#555e6b]">
+              <h2 className="mb-4 mt-1 font-mono text-[11px] font-normal tracking-[0.08em] text-fg-subtle dark:text-[#555e6b]">
                 {col.heading}
-              </h4>
+              </h2>
               <ul className="space-y-2.5">
                 {col.links.map((item) => (
                   <li key={item.href}>
