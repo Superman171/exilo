@@ -9,8 +9,8 @@
   --border: #e4e4de;
   --border-strong: #cfcfc7;
   --text: #16181d;
-  --text-muted: #5b606a;
-  --text-subtle: #7c828e;
+  --text-muted: #525760;
+  --text-subtle: #59606d;
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --accent-cyan: #0891b2;
@@ -31,7 +31,7 @@
   --border-strong: #343b4a;
   --text: #f1f3f5;
   --text-muted: #9ca3af;
-  --text-subtle: #6b7280;
+  --text-subtle: #8b949e;
   --accent: #3b82f6;
   --accent-hover: #2563eb;
   --accent-cyan: #22d3ee;
@@ -127,7 +127,8 @@ html:not(.dark) .sf-canvas-theme .text-slate-500 {
 }
 
 html:not(.dark) .sf-canvas-theme .text-blue-200,
-html:not(.dark) .sf-canvas-theme .text-blue-300 {
+html:not(.dark) .sf-canvas-theme .text-blue-300,
+html:not(.dark) .sf-canvas-theme .text-blue-400 {
   color: #1d4ed8;
 }
 
@@ -180,8 +181,9 @@ html:not(.dark) .sf-canvas-theme .bg-red-950\/20 {
   background-color: #fef2f2;
 }
 
-html:not(.dark) .sf-canvas-theme .bg-slate-900\/40 {
-  background-color: #f1f5f9;
+html:not(.dark) .sf-canvas-theme .bg-slate-900\/40,
+html:not(.dark) .sf-canvas-theme .bg-slate-700\/60 {
+  background-color: #e2e8f0;
 }
 
 /* Keep solid action buttons crisp white in light mode */
