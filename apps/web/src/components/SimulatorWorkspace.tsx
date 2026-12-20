@@ -50,8 +50,10 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronUp,
+  Clock,
   Cpu,
   Layers,
+  Loader2,
   Lock,
   Maximize2,
   Minimize2,
@@ -63,6 +65,8 @@ import {
   Shield,
   Terminal,
   Trash2,
+  Trophy,
+  X,
   XCircle
 } from "lucide-react";
 import { recordLabAttempt } from "@/lib/storage";
@@ -106,6 +110,24 @@ export function SimulatorWorkspace({
   const [leftTab, setLeftTab] = useState<"tasks" | "resources" | "create">(lab ? "tasks" : "create");
   const [guideOpen, setGuideOpen] = useState(false);
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
+  const [validating, setValidating] = useState(false);
+  const [passModalOpen, setPassModalOpen] = useState(false);
+
+  const totalChallengeSeconds = (lab?.estimatedMinutes ?? 15) * 60;
+  const [remainingSeconds, setRemainingSeconds] = useState(totalChallengeSeconds);
+  const [completedDurationSec, setCompletedDurationSec] = useState<number | null>(null);
+
+  useEffect(() => {
+    setRemainingSeconds((lab?.estimatedMinutes ?? 15) * 60);
+    setCompletedDurationSec(null);
+    setPassModalOpen(false);
+  }, [lab?.id, lab?.estimatedMinutes]);
+
+  const formatTimer = (secs: number) => {
+    const mins = Math.floor(secs / 60);
+    const rem = secs % 60;
+    return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+  };
 
   useEffect(() => {
     setEditingRuleId(null);
@@ -116,6 +138,14 @@ export function SimulatorWorkspace({
   const [mentorLoading, setMentorLoading] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [evaluation, setEvaluation] = useState<LabEvaluationResult | null>(null);
+
+  useEffect(() => {
+    if (!lab || evaluation?.passed || remainingSeconds <= 0) return;
+    const id = window.setInterval(() => {
+      setRemainingSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [lab, evaluation?.passed, remainingSeconds]);
   const [hintsShown, setHintsShown] = useState<Record<string, boolean>>({});
   const [saveLabel, setSaveLabel] = useState("Saved");
   const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -499,18 +529,21 @@ export function SimulatorWorkspace({
   };
 
   const handleValidate = async () => {
-    if (!lab) return;
+    if (!lab || validating) return;
     setErrorBanner(null);
+    setValidating(true);
+    setBottomTab("validation");
     const hintsUsed = Object.values(hintsShown).filter(Boolean).length;
+    const elapsedSeconds = Math.max(1, totalChallengeSeconds - remainingSeconds);
     try {
       const result = await evaluateLabOnServer({
         labId: lab.id,
         state,
         mode,
-        hintsUsed
+        hintsUsed,
+        durationSeconds: elapsedSeconds
       });
       setEvaluation(result);
-      setBottomTab("validation");
       recordLabAttempt(lab.id, {
         score: result.score,
         maxScore: result.maxScore,
@@ -518,12 +551,18 @@ export function SimulatorWorkspace({
         mode,
         hintsUsed
       });
+      if (result.passed) {
+        setCompletedDurationSec(elapsedSeconds);
+        setPassModalOpen(true);
+      }
     } catch (err) {
       setErrorBanner(
         err instanceof Error
           ? `Server evaluation failed: ${err.message}`
           : "Server evaluation failed. Ensure the API server is running."
       );
+    } finally {
+      setValidating(false);
     }
   };
 
@@ -550,6 +589,9 @@ export function SimulatorWorkspace({
   const handleReset = async () => {
     setSelectedId(null);
     setEvaluation(null);
+    setPassModalOpen(false);
+    setCompletedDurationSec(null);
+    setRemainingSeconds(totalChallengeSeconds);
     setErrorBanner(null);
     setTrafficResult(null);
 
@@ -637,6 +679,36 @@ export function SimulatorWorkspace({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {lab && (
+            <div
+              title={
+                evaluation?.passed
+                  ? "Challenge completed"
+                  : remainingSeconds === 0
+                    ? "Recommended challenge time elapsed"
+                    : "Challenge countdown timer"
+              }
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded border px-2 py-1 font-mono text-[11px] font-medium ${
+                evaluation?.passed
+                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                  : remainingSeconds === 0
+                    ? "border-red-500/50 bg-red-500/15 text-red-300"
+                    : remainingSeconds <= 120
+                      ? "border-amber-500/50 bg-amber-500/15 text-amber-300"
+                      : "border-canvas-border bg-canvas text-slate-200"
+              }`}
+            >
+              <Clock className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                {evaluation?.passed
+                  ? `Done ${formatTimer(completedDurationSec ?? Math.max(1, totalChallengeSeconds - remainingSeconds))}`
+                  : remainingSeconds === 0
+                    ? "00:00"
+                    : formatTimer(remainingSeconds)}
+              </span>
+            </div>
+          )}
+
           {lab && lab.availableModes.length > 1 && (
             <div className="hidden items-center rounded border border-canvas-border bg-canvas p-0.5 sm:flex">
               {lab.availableModes.map((m) => (
@@ -690,11 +762,21 @@ export function SimulatorWorkspace({
           {lab && (
             <button
               onClick={handleValidate}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded bg-blue-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-500 sm:px-3"
+              disabled={validating}
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded bg-blue-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-500 disabled:cursor-wait disabled:opacity-75 sm:px-3"
             >
-              <Play className="h-3 w-3 shrink-0" />
-              <span className="hidden sm:inline">Run validation</span>
-              <span className="sm:hidden">Validate</span>
+              {validating ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                  <span>Validating…</span>
+                </>
+              ) : (
+                <>
+                  <Play className="h-3 w-3 shrink-0" />
+                  <span className="hidden sm:inline">Run validation</span>
+                  <span className="sm:hidden">Validate</span>
+                </>
+              )}
             </button>
           )}
         </div>
@@ -1213,7 +1295,12 @@ export function SimulatorWorkspace({
 
               {bottomTab === "validation" && (
                 <div className="space-y-2">
-                  {!evaluation ? (
+                  {validating ? (
+                    <div className="flex items-center gap-2.5 rounded border border-blue-500/40 bg-blue-950/30 px-3 py-2.5 text-xs text-blue-200">
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin text-blue-400" />
+                      <span>Validating your live topology against deterministic challenge rules…</span>
+                    </div>
+                  ) : !evaluation ? (
                     <div className="text-slate-400">
                       Click <span className="text-white">Run validation</span> to evaluate your live environment deterministically.
                     </div>
@@ -1680,6 +1767,110 @@ export function SimulatorWorkspace({
           setState(next);
         }}
       />
+
+      {passModalOpen && lab && evaluation?.passed && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Challenge Passed"
+          onClick={() => setPassModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md overflow-hidden rounded-xl border border-emerald-500/40 bg-bg-elevated text-fg shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="relative border-b border-border bg-emerald-500/10 px-6 py-5">
+              <button
+                type="button"
+                onClick={() => setPassModalOpen(false)}
+                aria-label="Close modal"
+                className="absolute right-4 top-4 rounded-md p-1 text-fg-muted hover:bg-bg-subtle hover:text-fg"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/20 text-success">
+                  <Trophy className="h-5 w-5" />
+                </div>
+                <div>
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-success">
+                    All checks passed
+                  </span>
+                  <h2 className="text-lg font-semibold text-fg">
+                    {exitHref === "/labs" ? "Lab Completed!" : "Challenge Passed!"}
+                  </h2>
+                </div>
+              </div>
+              <p className="mt-2.5 text-xs text-fg-muted">{lab.title}</p>
+            </div>
+
+            <div className="space-y-4 px-6 py-5">
+              <div className="grid grid-cols-3 gap-2.5 text-center">
+                <div className="rounded-lg border border-border bg-bg p-2.5">
+                  <div className="font-mono text-[10px] uppercase text-fg-subtle">Score</div>
+                  <div className="mt-0.5 font-mono text-sm font-semibold text-success">
+                    {evaluation.score}/{evaluation.maxScore}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-border bg-bg p-2.5">
+                  <div className="font-mono text-[10px] uppercase text-fg-subtle">Time</div>
+                  <div className="mt-0.5 font-mono text-sm font-semibold text-fg">
+                    {formatTimer(completedDurationSec ?? 1)}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-border bg-bg p-2.5">
+                  <div className="font-mono text-[10px] uppercase text-fg-subtle">Mode</div>
+                  <div className="mt-0.5 font-mono text-xs font-semibold uppercase text-fg">
+                    {mode === "break-fix" ? "Break & Fix" : mode}
+                  </div>
+                </div>
+              </div>
+
+              {lab.skills.length > 0 && (
+                <div>
+                  <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-fg-subtle">
+                    Skills Unlocked on Your Profile
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {lab.skills.map((skill) => (
+                      <span
+                        key={skill}
+                        className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-success"
+                      >
+                        <CheckCircle2 className="h-3 w-3" /> {skill}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-col gap-2 pt-1 sm:flex-row">
+                <Link
+                  href="/profile"
+                  className="inline-flex flex-1 items-center justify-center rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white hover:bg-accent-hover"
+                >
+                  View Profile &amp; Skills
+                </Link>
+                <Link
+                  href={exitHref}
+                  className="inline-flex flex-1 items-center justify-center rounded-md border border-border-strong bg-bg px-3.5 py-2 text-xs font-medium text-fg hover:bg-bg-subtle"
+                >
+                  {exitHref === "/labs" ? "All Labs" : "All Challenges"}
+                </Link>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setPassModalOpen(false)}
+                className="w-full text-center text-xs text-fg-muted hover:text-fg"
+              >
+                Keep inspecting topology
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
