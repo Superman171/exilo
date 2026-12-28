@@ -2,22 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion, MotionConfig, useScroll, useSpring } from "framer-motion";
+import { motion, MotionConfig } from "framer-motion";
 import { AZ104_COURSE, LABS, LESSONS, type UserActivityState } from "@exilo/shared";
 import { ArrowRight, BookOpen, CheckCircle2, FlaskConical, Wrench } from "lucide-react";
 import { DEFAULT_ACTIVITY, loadActivity } from "@/lib/storage";
 
-const REVEAL_VIEWPORT = { once: true, amount: "some" } as const;
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 export default function DashboardPage() {
   const [activity, setActivity] = useState<UserActivityState>(DEFAULT_ACTIVITY);
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 180,
-    damping: 30,
-    restDelta: 0.001
-  });
 
   useEffect(() => {
     setActivity(loadActivity());
@@ -37,263 +30,291 @@ export default function DashboardPage() {
         )
       : null;
 
+  const liveModulesCount = AZ104_COURSE.modules.filter((m) => m.status === "implemented").length;
   const hasActivity = completedLessonsCount > 0 || completedLabsEntries.length > 0;
 
-  const metricCards = [
+  const moduleRows = AZ104_COURSE.modules.map((mod) => {
+    const moduleLessonIds = Array.from(
+      new Set(mod.topics.map((t) => t.lessonId).filter((id): id is string => Boolean(id)))
+    );
+    const moduleLabIds = Array.from(
+      new Set(mod.topics.map((t) => t.labId).filter((id): id is string => Boolean(id)))
+    );
+    const doneUnits =
+      moduleLessonIds.filter((id) => Boolean(activity.completedLessons[id])).length +
+      moduleLabIds.filter((id) => Boolean(activity.completedLabs[id]?.passed)).length;
+    const totalUnits = moduleLessonIds.length + moduleLabIds.length;
+    const pct = totalUnits > 0 ? Math.round((doneUnits / totalUnits) * 100) : 0;
+    return { mod, doneUnits, totalUnits, pct };
+  });
+
+  // Identify the single leading domain to carry the cobalt accent
+  const activeFocusSlug =
+    moduleRows.find((r) => r.mod.status === "implemented" && r.pct > 0 && r.pct < 100)?.mod.slug ??
+    moduleRows.find((r) => r.mod.status === "implemented")?.mod.slug;
+
+  const nextAction =
+    completedLessonsCount === 0
+      ? {
+          title: "Virtual Networks & CIDR Subnetting",
+          detail: "Build the address-space mental model with step-by-step diagrams",
+          href: "/learn/azure-virtual-networks",
+          cta: "Start lesson"
+        }
+      : passedLabsCount === 0
+        ? {
+            title: "Production VNet Architecture",
+            detail: "Provision subnets, attach an NSG, and pass deterministic checks",
+            href: "/labs/production-vnet",
+            cta: "Launch lab"
+          }
+        : {
+            title: "Fix Broken Network",
+            detail: "Diagnose shadowed NSG rules and restore HTTPS ingress",
+            href: "/challenges/fix-broken-network",
+            cta: "Open challenge"
+          };
+
+  const statCards = [
     {
       label: "Lessons completed",
-      value: completedLessonsCount,
-      total: LESSONS.length
+      value: String(completedLessonsCount),
+      meta: `of ${LESSONS.length} lessons`
     },
     {
-      label: "Labs & challenges passed",
-      value: passedLabsCount,
-      total: LABS.length
+      label: "Labs passed",
+      value: String(passedLabsCount),
+      meta: `of ${LABS.length} labs & challenges`
     },
     {
       label: "Average validation score",
       value: avgScore !== null ? `${avgScore}%` : "—",
-      total: null
+      meta:
+        completedLabsEntries.length > 0
+          ? `across ${completedLabsEntries.length} ${completedLabsEntries.length === 1 ? "attempt" : "attempts"}`
+          : "no validated attempts yet"
     },
     {
-      label: "Interactive modules live",
-      value: AZ104_COURSE.modules.filter((m) => m.status === "implemented").length,
-      total: AZ104_COURSE.modules.length
+      label: "Interactive modules",
+      value: String(liveModulesCount),
+      meta: `of ${AZ104_COURSE.modules.length} in AZ-104 track`
     }
   ];
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* Subtle scroll progress indicator */}
       <motion.div
-        style={{ scaleX }}
-        aria-hidden="true"
-        className="fixed inset-x-0 top-14 z-30 h-0.5 origin-left bg-accent/80"
-      />
-
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: EASE_OUT }}
-          className="mb-8 flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end"
-        >
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.32, ease: EASE_OUT }}
+        className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6"
+      >
+        {/* Context header */}
+        <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
           <div>
-            <span className="font-mono text-xs uppercase tracking-wider text-fg-subtle">
-              Learning Dashboard
-            </span>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-fg">
-              Welcome back, {activity.profile.displayName}
+            <h1 className="text-[28px] font-medium leading-[1.15] tracking-[-0.02em] text-fg sm:text-[32px]">
+              Dashboard
             </h1>
-            <p className="mt-1 text-sm text-fg-muted">
-              Current path: <span className="font-medium text-fg">AZ-104 · Microsoft Azure Administrator</span>
+            <p className="mt-2 text-sm text-fg-muted">
+              AZ-104 · Microsoft Azure Administrator
             </p>
           </div>
-          <Link
-            href="/profile"
-            className="text-sm font-medium text-accent hover:underline"
-          >
-            View profile &amp; skills →
-          </Link>
-        </motion.div>
-
-        {/* Real metrics derived strictly from user activity */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {metricCards.map((card, idx) => (
-            <motion.div
-              key={card.label}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={REVEAL_VIEWPORT}
-              transition={{ duration: 0.35, delay: idx * 0.05, ease: EASE_OUT }}
-              className="rounded-lg border border-border bg-bg-elevated p-5 transition-colors hover:border-border-strong"
+          <div className="flex items-center gap-4">
+            <Link
+              href="/progress"
+              className="text-sm text-fg-muted transition-colors duration-150 hover:text-fg"
             >
-              <div className="text-xs text-fg-muted">{card.label}</div>
-              <div className="mt-2 font-mono text-2xl font-semibold text-fg">
-                {card.value}{" "}
-                {card.total !== null && (
-                  <span className="text-sm text-fg-subtle">/ {card.total}</span>
-                )}
+              Progress details
+            </Link>
+            <Link
+              href="/profile"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-accent transition-colors duration-150 hover:text-accent-hover"
+            >
+              Profile &amp; skills
+              <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+            </Link>
+          </div>
+        </div>
+
+        {/* Stat cards — numbers, label, and reference only */}
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {statCards.map((card) => (
+            <div
+              key={card.label}
+              className="flex flex-col justify-between rounded-xl border border-border bg-bg-elevated p-5"
+            >
+              <div className="text-sm text-fg-muted">{card.label}</div>
+              <div className="mt-4 font-mono text-[28px] font-medium leading-none tabular-nums text-fg">
+                {card.value}
               </div>
-            </motion.div>
+              <div className="mt-2 font-mono text-xs tabular-nums text-fg-subtle">
+                {card.meta}
+              </div>
+            </div>
           ))}
         </div>
 
-        {/* Empty state vs recent activity */}
-        <div className="mt-8 grid gap-6 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-7">
-            <motion.section
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={REVEAL_VIEWPORT}
-              transition={{ duration: 0.4, ease: EASE_OUT }}
-              className="rounded-lg border border-border bg-bg-elevated p-6"
-            >
-              <h2 className="text-base font-semibold text-fg">Recommended next step</h2>
-              <p className="mt-1 text-sm text-fg-muted">
-                {completedLessonsCount === 0
-                  ? "Start with the animated Virtual Networks & CIDR Subnetting lesson to build your mental model."
-                  : passedLabsCount === 0
-                    ? "Put your knowledge into practice inside the Production VNet simulator lab."
-                    : "Test your debugging skills with the Break & Fix NSG precedence challenge."}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-3">
+        {/* Asymmetric main grid: Domain breakdown (8 cols) + Action & Activity rail (4 cols) */}
+        <div className="mt-6 grid gap-6 lg:grid-cols-12">
+          {/* Primary data moment: AZ-104 domain breakdown */}
+          <section className="rounded-xl border border-border bg-bg-elevated p-6 lg:col-span-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-4">
+              <div>
+                <h2 className="text-base font-medium text-fg">AZ-104 domain coverage</h2>
+                <p className="mt-1 text-sm text-fg-muted">
+                  Updated from completed lesson checks and validated simulation labs
+                </p>
+              </div>
+              <span className="font-mono text-xs tabular-nums text-fg-subtle">
+                {AZ104_COURSE.modules.length} modules
+              </span>
+            </div>
+
+            <div className="mt-3 divide-y divide-border">
+              {moduleRows.map(({ mod, doneUnits, totalUnits, pct }) => {
+                const isLead = mod.slug === activeFocusSlug;
+                const isDone = totalUnits > 0 && pct === 100;
+                return (
+                  <Link
+                    key={mod.id}
+                    href={`/courses/az-104/${mod.slug}`}
+                    className="group grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-4 rounded-lg px-2 py-3 transition-colors duration-150 hover:bg-bg-subtle/70"
+                  >
+                    <span className="font-mono text-xs tabular-nums text-fg-subtle">
+                      {mod.number}
+                    </span>
+
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-sm font-medium text-fg">
+                          {mod.title}
+                        </span>
+                        {mod.status !== "implemented" && (
+                          <span className="shrink-0 font-mono text-xs text-fg-subtle">
+                            Planned
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-bg-subtle">
+                        <div
+                          className={
+                            isDone
+                              ? "h-full rounded-full bg-success"
+                              : isLead
+                                ? "h-full rounded-full bg-accent"
+                                : "h-full rounded-full bg-fg-muted/60"
+                          }
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="w-24 text-right font-mono text-xs tabular-nums">
+                      {mod.status === "implemented" ? (
+                        <>
+                          <div className={isLead ? "font-medium text-accent" : "text-fg"}>
+                            {pct}%
+                          </div>
+                          <div className="mt-0.5 text-fg-subtle">
+                            {doneUnits}/{totalUnits}
+                          </div>
+                        </>
+                      ) : (
+                        <span className="text-fg-subtle">{mod.weight}</span>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Right rail: Recommended next step + Recorded activity */}
+          <div className="flex flex-col gap-6 lg:col-span-4">
+            <section className="rounded-xl border border-border bg-bg-elevated p-6">
+              <div className="font-mono text-xs text-fg-subtle">Next step</div>
+              <h2 className="mt-2 text-base font-medium text-fg">{nextAction.title}</h2>
+              <p className="mt-1 text-sm leading-relaxed text-fg-muted">{nextAction.detail}</p>
+              <div className="mt-5 flex flex-wrap items-center gap-3">
                 <Link
-                  href={
-                    completedLessonsCount === 0
-                      ? "/learn/azure-virtual-networks"
-                      : passedLabsCount === 0
-                        ? "/labs/production-vnet"
-                        : "/challenges/fix-broken-network"
-                  }
-                  className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover"
+                  href={nextAction.href}
+                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-accent-hover active:scale-[0.98]"
                 >
-                  Continue learning <ArrowRight className="h-4 w-4" />
+                  {nextAction.cta}
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
                 </Link>
                 <Link
                   href="/playground"
-                  className="inline-flex items-center gap-2 rounded-md border border-border px-4 py-2 text-sm text-fg hover:bg-bg-subtle"
+                  className="inline-flex h-9 items-center rounded-lg border border-border bg-bg px-4 text-sm text-fg transition-colors duration-150 hover:border-border-strong hover:bg-bg-subtle"
                 >
-                  Open playground
+                  Playground
                 </Link>
               </div>
-            </motion.section>
+            </section>
 
-            <motion.section
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={REVEAL_VIEWPORT}
-              transition={{ duration: 0.4, delay: 0.05, ease: EASE_OUT }}
-              className="rounded-lg border border-border bg-bg-elevated p-6"
-            >
-              <h2 className="text-base font-semibold text-fg">AZ-104 Skill Domains</h2>
-              <p className="mt-1 text-xs text-fg-muted">
-                Progress updates strictly from validated lesson checks and simulation labs.
-              </p>
-              <div className="mt-4 space-y-3">
-                {AZ104_COURSE.modules.map((mod, idx) => {
-                  const moduleLessonIds = Array.from(
-                    new Set(mod.topics.map((t) => t.lessonId).filter((id): id is string => Boolean(id)))
-                  );
-                  const moduleLabIds = Array.from(
-                    new Set(mod.topics.map((t) => t.labId).filter((id): id is string => Boolean(id)))
-                  );
-                  const doneUnits =
-                    moduleLessonIds.filter((id) => Boolean(activity.completedLessons[id])).length +
-                    moduleLabIds.filter((id) => Boolean(activity.completedLabs[id]?.passed)).length;
-                  const totalUnits = moduleLessonIds.length + moduleLabIds.length;
-                  const pct = totalUnits > 0 ? Math.round((doneUnits / totalUnits) * 100) : 0;
-
-                  return (
-                    <motion.div
-                      key={mod.id}
-                      initial={{ opacity: 0, x: -10 }}
-                      whileInView={{ opacity: 1, x: 0 }}
-                      viewport={REVEAL_VIEWPORT}
-                      transition={{ duration: 0.3, delay: idx * 0.05, ease: EASE_OUT }}
-                    >
-                      <Link
-                        href={`/courses/az-104/${mod.slug}`}
-                        className="block rounded-md border border-border p-3.5 transition-colors hover:border-border-strong"
-                      >
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-medium text-fg">
-                            <span className="mr-2 font-mono text-fg-subtle">{mod.number}</span>
-                            {mod.title}
-                          </span>
-                          <span className="font-mono text-fg-subtle">
-                            {mod.status === "implemented" ? `${pct}%` : "Planned"}
-                          </span>
-                        </div>
-                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-bg-subtle">
-                          <motion.div
-                            className="h-full bg-accent"
-                            initial={{ width: 0 }}
-                            whileInView={{ width: `${pct}%` }}
-                            viewport={REVEAL_VIEWPORT}
-                            transition={{ duration: 0.6, delay: 0.1 + idx * 0.05, ease: EASE_OUT }}
-                          />
-                        </div>
-                      </Link>
-                    </motion.div>
-                  );
-                })}
+            <section className="flex-1 rounded-xl border border-border bg-bg-elevated p-6">
+              <div className="flex items-baseline justify-between border-b border-border pb-4">
+                <h2 className="text-base font-medium text-fg">Recorded activity</h2>
+                {hasActivity && (
+                  <span className="font-mono text-xs tabular-nums text-fg-subtle">
+                    {completedLessonsCount + completedLabsEntries.length} items
+                  </span>
+                )}
               </div>
-            </motion.section>
-          </div>
 
-          <div className="space-y-6 lg:col-span-5">
-            <motion.section
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={REVEAL_VIEWPORT}
-              transition={{ duration: 0.4, delay: 0.08, ease: EASE_OUT }}
-              className="rounded-lg border border-border bg-bg-elevated p-6"
-            >
-              <h2 className="text-base font-semibold text-fg">Recorded activity</h2>
               {!hasActivity ? (
-                <div className="mt-4 rounded-md border border-dashed border-border p-6 text-center">
+                <div className="mt-4 rounded-lg border border-dashed border-border p-6 text-center">
                   <p className="text-sm font-medium text-fg">No recorded activity yet</p>
-                  <p className="mt-1 text-xs text-fg-muted">
-                    Complete a lesson knowledge check or validate a lab to see real progress here.
+                  <p className="mt-1 text-xs leading-relaxed text-fg-muted">
+                    Complete a lesson check or validate a lab to record progress here
                   </p>
                 </div>
               ) : (
-                <div className="mt-4 space-y-2.5">
-                  {Object.entries(activity.completedLessons).map(([id, info], idx) => (
-                    <motion.div
-                      key={id}
-                      initial={{ opacity: 0, y: 8 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={REVEAL_VIEWPORT}
-                      transition={{ duration: 0.25, delay: idx * 0.04, ease: EASE_OUT }}
-                      className="flex items-start justify-between rounded border border-border bg-bg-subtle/40 p-3 text-xs"
-                    >
-                      <div className="flex items-start gap-2">
-                        <BookOpen className="mt-0.5 h-3.5 w-3.5 text-accent" />
-                        <div>
-                          <div className="font-medium text-fg">{id}</div>
-                          <div className="text-[11px] text-fg-muted">
-                            Lesson completed {info.score !== undefined ? `· Score ${info.score}%` : ""}
+                <div className="mt-3 divide-y divide-border">
+                  {Object.entries(activity.completedLessons).map(([id, info]) => (
+                    <div key={id} className="flex items-start justify-between gap-3 py-3">
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <span className="mt-0.5 flex w-5 shrink-0 justify-center">
+                          <BookOpen className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="truncate font-mono text-xs font-medium text-fg">{id}</div>
+                          <div className="mt-0.5 text-xs tabular-nums text-fg-muted">
+                            Lesson completed{info.score !== undefined ? ` · ${info.score}%` : ""}
                           </div>
                         </div>
                       </div>
-                      <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-                    </motion.div>
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" strokeWidth={1.5} />
+                    </div>
                   ))}
-                  {completedLabsEntries.map(([id, info], idx) => (
-                    <motion.div
-                      key={id}
-                      initial={{ opacity: 0, y: 8 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={REVEAL_VIEWPORT}
-                      transition={{ duration: 0.25, delay: idx * 0.04, ease: EASE_OUT }}
-                      className="flex items-start justify-between rounded border border-border bg-bg-subtle/40 p-3 text-xs"
-                    >
-                      <div className="flex items-start gap-2">
-                        {info.mode === "break-fix" ? (
-                          <Wrench className="mt-0.5 h-3.5 w-3.5 text-warning" />
-                        ) : (
-                          <FlaskConical className="mt-0.5 h-3.5 w-3.5 text-accent-cyan" />
-                        )}
-                        <div>
-                          <div className="font-medium text-fg">{id}</div>
-                          <div className="text-[11px] text-fg-muted">
-                            {info.passed ? "Passed" : "Attempted"} · {info.score}/{info.maxScore} pt ({info.mode})
+                  {completedLabsEntries.map(([id, info]) => (
+                    <div key={id} className="flex items-start justify-between gap-3 py-3">
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <span className="mt-0.5 flex w-5 shrink-0 justify-center">
+                          {info.mode === "break-fix" ? (
+                            <Wrench className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
+                          ) : (
+                            <FlaskConical className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="truncate font-mono text-xs font-medium text-fg">{id}</div>
+                          <div className="mt-0.5 text-xs tabular-nums text-fg-muted">
+                            {info.passed ? "Passed" : "Attempted"} · {info.score}/{info.maxScore} pt
                           </div>
                         </div>
                       </div>
-                      <span className="font-mono text-[10px] text-fg-subtle">
+                      <span className="shrink-0 font-mono text-xs tabular-nums text-fg-subtle">
                         {new Date(info.completedAt).toLocaleDateString()}
                       </span>
-                    </motion.div>
+                    </div>
                   ))}
                 </div>
               )}
-            </motion.section>
+            </section>
           </div>
         </div>
-      </div>
+      </motion.div>
     </MotionConfig>
   );
 }

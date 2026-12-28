@@ -177,25 +177,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-40 h-14 border-b border-border bg-bg/95 backdrop-blur-sm">
         <div
           className={`mx-auto flex h-full items-center justify-between px-4 sm:px-6 ${
-            isSimulatorRoute ? "max-w-full" : "max-w-7xl"
+            isSimulatorRoute ? "max-w-full" : "max-w-[1440px]"
           }`}
         >
-          <div className="flex min-w-0 items-center gap-4 lg:gap-7">
+          <div className="flex min-w-0 items-center gap-6">
             <Link
               href="/"
-              className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold tracking-tight text-fg"
+              className="flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-medium tracking-tight text-fg"
             >
               <img
                 src="/exilo-logo.png"
                 alt="EXILO logo"
-                width={28}
-                height={28}
-                className="h-7 w-7 shrink-0 object-contain"
+                width={24}
+                height={24}
+                className="h-6 w-6 shrink-0 object-contain"
               />
-              <span className="tracking-wider">EXILO</span>
+              <span>EXILO</span>
             </Link>
 
-            <nav className="hidden items-center gap-0.5 md:flex lg:gap-1" aria-label="Main navigation">
+            <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
               {NAV_ITEMS.map((item) => {
                 const active =
                   pathname === item.href ||
@@ -204,10 +204,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`whitespace-nowrap rounded-md px-2 py-1.5 text-sm transition-colors lg:px-2.5 ${
+                    className={`inline-flex h-8 items-center whitespace-nowrap rounded-lg px-3 text-sm transition-colors duration-150 ${
                       active
                         ? "bg-bg-subtle font-medium text-fg"
-                        : "text-fg-muted hover:bg-bg-subtle/60 hover:text-fg"
+                        : "text-fg-muted hover:bg-bg-subtle/70 hover:text-fg"
                     }`}
                   >
                     {item.label}
@@ -220,20 +220,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex shrink-0 items-center gap-2">
             <button
               onClick={() => setSearchOpen(true)}
-              className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-bg-elevated px-2.5 py-1.5 text-xs text-fg-muted transition-colors hover:border-border-strong hover:text-fg"
+              className="flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-border bg-bg-elevated px-3 text-xs text-fg-muted transition-colors duration-150 hover:border-border-strong hover:text-fg"
               aria-label="Open search palette"
             >
-              <Search className="h-3.5 w-3.5 shrink-0" />
+              <Search className="h-4 w-4 shrink-0 text-fg-subtle" strokeWidth={1.5} />
               <span className="hidden sm:inline">Search</span>
               <kbd className="hidden whitespace-nowrap lg:inline-flex">Ctrl K</kbd>
             </button>
 
             <button
               onClick={toggleTheme}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-bg-elevated text-fg-muted transition-colors hover:border-border-strong hover:text-fg"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-elevated text-fg-muted transition-colors duration-150 hover:border-border-strong hover:text-fg"
               aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
             >
-              {theme === "light" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+              {theme === "light" ? (
+                <Moon className="h-4 w-4" strokeWidth={1.5} />
+              ) : (
+                <Sun className="h-4 w-4" strokeWidth={1.5} />
+              )}
             </button>
 
             {user ? (
@@ -244,7 +248,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-label="Open profile menu"
                   aria-expanded={profileOpen}
                   title={user.displayName || user.username}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-strong bg-accent text-xs font-semibold text-white transition-opacity hover:opacity-90"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-strong bg-bg-subtle text-xs font-medium text-fg transition-colors duration-150 hover:bg-bg-elevated"
                 >
                   {userInitials}
                 </button>
@@ -252,47 +256,50 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {profileOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 top-10 z-50 w-52 overflow-hidden rounded-lg border border-border bg-bg-elevated py-1 shadow-lg"
+                    className="absolute right-0 top-10 z-50 w-56 rounded-xl border border-border bg-bg-elevated p-1 shadow-[0_8px_24px_rgba(0,0,0,0.08)] dark:shadow-none"
                   >
                     <div className="border-b border-border px-3 py-2">
-                      <div className="truncate text-xs font-semibold text-fg">{user.displayName}</div>
-                      <div className="truncate text-[11px] text-fg-muted">{user.email}</div>
+                      <div className="truncate text-sm font-medium text-fg">{user.displayName}</div>
+                      <div className="truncate text-xs text-fg-muted">{user.email}</div>
                     </div>
-                    <Link
-                      href="/profile"
-                      role="menuitem"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2 text-xs text-fg hover:bg-bg-subtle"
-                    >
-                      <User className="h-3.5 w-3.5 text-fg-muted" />
-                      Profile
-                    </Link>
-                    <Link
-                      href="/settings"
-                      role="menuitem"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2 text-xs text-fg hover:bg-bg-subtle"
-                    >
-                      <Settings className="h-3.5 w-3.5 text-fg-muted" />
-                      Settings
-                    </Link>
-                    <div className="my-1 border-t border-border" />
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={handleLogout}
-                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-danger hover:bg-bg-subtle"
-                    >
-                      <LogOut className="h-3.5 w-3.5" />
-                      Sign out
-                    </button>
+                    <div className="py-1">
+                      <Link
+                        href="/profile"
+                        role="menuitem"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex h-8 items-center gap-2 rounded-lg px-3 text-sm text-fg transition-colors duration-150 hover:bg-bg-subtle"
+                      >
+                        <User className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
+                        Profile
+                      </Link>
+                      <Link
+                        href="/settings"
+                        role="menuitem"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex h-8 items-center gap-2 rounded-lg px-3 text-sm text-fg transition-colors duration-150 hover:bg-bg-subtle"
+                      >
+                        <Settings className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
+                        Settings
+                      </Link>
+                    </div>
+                    <div className="border-t border-border pt-1">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleLogout}
+                        className="flex h-8 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-danger transition-colors duration-150 hover:bg-bg-subtle"
+                      >
+                        <LogOut className="h-4 w-4" strokeWidth={1.5} />
+                        Sign out
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
             ) : (
               <Link
                 href="/login"
-                className="shrink-0 whitespace-nowrap rounded-md bg-accent px-2.5 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
+                className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-fg-muted transition-colors duration-150 hover:bg-bg-subtle hover:text-fg"
               >
                 Sign in
               </Link>

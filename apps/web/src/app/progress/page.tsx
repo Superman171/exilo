@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, MotionConfig } from "framer-motion";
 import { AZ104_COURSE, LABS, LESSONS, type CurriculumModule, type UserActivityState } from "@exilo/shared";
-import { ArrowRight, BookOpen, Check, CheckCircle2, FlaskConical, Wrench } from "lucide-react";
+import { ArrowRight, BookOpen, Check, FlaskConical, Wrench } from "lucide-react";
 import {
   DEFAULT_ACTIVITY,
   loadActivity,
@@ -12,6 +12,8 @@ import {
 } from "@/lib/storage";
 
 type FilterMode = "all" | "completed" | "in-progress" | "not-started";
+
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 export default function ProgressPage() {
   const [activity, setActivity] = useState<UserActivityState>(DEFAULT_ACTIVITY);
@@ -60,7 +62,7 @@ export default function ProgressPage() {
   const overallUnits = totalTopics + LESSONS.length + LABS.length;
   const overallDone = topicsDone + lessonsDone + labsPassed;
   const overallPct = overallUnits > 0 ? Math.round((overallDone / overallUnits) * 100) : 0;
-  const ringRadius = 42;
+  const ringRadius = 40;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset = ringCircumference * (1 - overallPct / 100);
 
@@ -71,44 +73,64 @@ export default function ProgressPage() {
     "not-started": moduleStats.filter((m) => m.status === "not-started").length
   };
 
+  const statCards = [
+    { label: "Sections completed", value: String(topicsDone), meta: `of ${totalTopics} sections` },
+    { label: "Lessons completed", value: String(lessonsDone), meta: `of ${LESSONS.length} lessons` },
+    { label: "Labs passed", value: String(labsPassed), meta: `of ${LABS.length} labs & challenges` },
+    {
+      label: "Average lab score",
+      value: avgScore !== null ? `${avgScore}%` : "—",
+      meta:
+        labEntries.length > 0
+          ? `across ${labEntries.length} ${labEntries.length === 1 ? "attempt" : "attempts"}`
+          : "no validated attempts yet"
+    }
+  ];
+
   return (
     <MotionConfig reducedMotion="user">
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        {/* Header + Mastery Ring */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.32, ease: EASE_OUT }}
+        className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6"
+      >
+        {/* Header + Mastery ring moment */}
         <div className="flex flex-col justify-between gap-6 border-b border-border pb-6 md:flex-row md:items-center">
           <div>
-            <span className="font-mono text-xs uppercase tracking-wider text-accent">
-              EXILO · Learning Analytics
-            </span>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-fg">
-              Track your mastery
+            <h1 className="text-[28px] font-medium leading-[1.15] tracking-[-0.02em] text-fg sm:text-[32px]">
+              Progress
             </h1>
-            <p className="mt-1.5 max-w-xl text-sm text-fg-muted">
-              Updated live from your ticked module sections, completed interactive lessons, and deterministic lab validations.
+            <p className="mt-2 max-w-xl text-sm text-fg-muted">
+              AZ-104 mastery across ticked module sections, interactive lessons, and validated labs
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
+            <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
               <Link
                 href="/profile"
-                className="font-medium text-accent hover:underline"
+                className="inline-flex items-center gap-1.5 font-medium text-accent transition-colors duration-150 hover:text-accent-hover"
               >
-                View profile &amp; skills →
+                Profile &amp; skills
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
               </Link>
-              <Link href="/courses/az-104" className="text-fg-muted hover:text-fg">
-                Explore all 12 modules
+              <Link
+                href="/courses/az-104"
+                className="text-fg-muted transition-colors duration-150 hover:text-fg"
+              >
+                All 12 modules
               </Link>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-4 rounded-lg border border-border bg-bg-elevated px-5 py-4">
+          <div className="flex shrink-0 items-center gap-5 rounded-xl border border-border bg-bg-elevated px-6 py-4">
             <div className="relative flex h-24 w-24 items-center justify-center">
-              <svg className="h-24 w-24 -rotate-90" viewBox="0 0 100 100">
+              <svg className="h-24 w-24 -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
                 <circle
                   cx="50"
                   cy="50"
                   r={ringRadius}
                   fill="none"
                   stroke="var(--bg-subtle)"
-                  strokeWidth="8"
+                  strokeWidth="7"
                 />
                 <motion.circle
                   cx="50"
@@ -116,95 +138,95 @@ export default function ProgressPage() {
                   r={ringRadius}
                   fill="none"
                   stroke={overallPct === 100 ? "var(--success)" : "var(--accent)"}
-                  strokeWidth="8"
+                  strokeWidth="7"
                   strokeLinecap="round"
                   strokeDasharray={ringCircumference}
                   initial={{ strokeDashoffset: ringCircumference }}
                   animate={{ strokeDashoffset: ringOffset }}
-                  transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.5, ease: EASE_OUT }}
                 />
               </svg>
-              <span className="absolute font-mono text-lg font-semibold text-fg">
+              <span className="absolute font-mono text-lg font-medium tabular-nums text-fg">
                 {overallPct}%
               </span>
             </div>
             <div>
-              <div className="text-xs font-semibold text-fg">Overall Progress</div>
-              <div className="mt-0.5 font-mono text-[11px] text-fg-muted">
-                {overallDone} / {overallUnits} units
+              <div className="text-sm font-medium text-fg">Overall mastery</div>
+              <div className="mt-1 font-mono text-xs tabular-nums text-fg-muted">
+                {overallDone} of {overallUnits} units
               </div>
-              <div className="mt-1 text-[11px] text-fg-subtle">
-                {counts.completed} of {counts.all} modules done
+              <div className="mt-1 font-mono text-xs tabular-nums text-fg-subtle">
+                {counts.completed} of {counts.all} modules complete
               </div>
             </div>
           </div>
         </div>
 
-        {/* KPI Grid */}
-        <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-lg border border-border bg-bg-elevated p-5">
-            <div className="text-xs text-fg-muted">Sections ticked</div>
-            <div className="mt-2 font-mono text-2xl font-semibold text-fg">
-              {topicsDone} <span className="text-sm text-fg-subtle">/ {totalTopics}</span>
+        {/* Stat cards */}
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {statCards.map((card) => (
+            <div
+              key={card.label}
+              className="flex flex-col justify-between rounded-xl border border-border bg-bg-elevated p-5"
+            >
+              <div className="text-sm text-fg-muted">{card.label}</div>
+              <div className="mt-4 font-mono text-[28px] font-medium leading-none tabular-nums text-fg">
+                {card.value}
+              </div>
+              <div className="mt-2 font-mono text-xs tabular-nums text-fg-subtle">
+                {card.meta}
+              </div>
             </div>
-          </div>
-          <div className="rounded-lg border border-border bg-bg-elevated p-5">
-            <div className="text-xs text-fg-muted">Lessons completed</div>
-            <div className="mt-2 font-mono text-2xl font-semibold text-fg">
-              {lessonsDone} <span className="text-sm text-fg-subtle">/ {LESSONS.length}</span>
-            </div>
-          </div>
-          <div className="rounded-lg border border-border bg-bg-elevated p-5">
-            <div className="text-xs text-fg-muted">Labs &amp; challenges passed</div>
-            <div className="mt-2 font-mono text-2xl font-semibold text-fg">
-              {labsPassed} <span className="text-sm text-fg-subtle">/ {LABS.length}</span>
-            </div>
-          </div>
-          <div className="rounded-lg border border-border bg-bg-elevated p-5">
-            <div className="text-xs text-fg-muted">Average lab score</div>
-            <div className="mt-2 font-mono text-2xl font-semibold text-fg">
-              {avgScore !== null ? `${avgScore}%` : "—"}
-            </div>
-          </div>
+          ))}
         </div>
 
-        {/* Interactive Module Progress Tracker */}
-        <section className="mt-9">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <h2 className="text-base font-semibold text-fg">Module Progress Checklist</h2>
-            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter modules">
+        {/* Module checklist */}
+        <section className="mt-8">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <h2 className="text-base font-medium text-fg">Module checklist</h2>
+            <div
+              className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-bg-elevated p-1"
+              role="tablist"
+              aria-label="Filter modules"
+            >
               {(
                 [
                   { id: "all", label: "All" },
-                  { id: "in-progress", label: "In Progress" },
+                  { id: "in-progress", label: "In progress" },
                   { id: "completed", label: "Completed" },
-                  { id: "not-started", label: "Not Started" }
+                  { id: "not-started", label: "Not started" }
                 ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={filter === tab.id}
-                  onClick={() => setFilter(tab.id)}
-                  className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
-                    filter === tab.id
-                      ? "border-accent bg-accent text-white"
-                      : "border-border bg-bg-elevated text-fg-muted hover:border-border-strong hover:text-fg"
-                  }`}
-                >
-                  {tab.label} <span className="ml-1 font-mono opacity-80">{counts[tab.id]}</span>
-                </button>
-              ))}
+              ).map((tab) => {
+                const selected = filter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setFilter(tab.id)}
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors duration-150 ${
+                      selected
+                        ? "bg-bg-subtle text-fg"
+                        : "text-fg-muted hover:text-fg"
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span className="font-mono tabular-nums text-fg-subtle">
+                      {counts[tab.id]}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {filteredModules.length === 0 ? (
-            <div className="mt-4 rounded-lg border border-dashed border-border bg-bg-elevated p-8 text-center text-sm text-fg-muted">
-              No modules in this filter yet. Try switching to <strong className="text-fg">All</strong>.
+            <div className="mt-4 rounded-xl border border-dashed border-border bg-bg-elevated p-8 text-center text-sm text-fg-muted">
+              No modules match this filter — switch to <span className="font-medium text-fg">All</span> to view the full track
             </div>
           ) : (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filteredModules.map(({ mod, total, done, pct, status }) => {
                 const isDone = status === "completed";
                 const moduleTopicIds = mod.topics.map((t) => t.id);
@@ -213,138 +235,176 @@ export default function ProgressPage() {
                 );
 
                 return (
-                  <motion.div
-                    layout
+                  <div
                     key={mod.id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className={`rounded-lg border p-4 transition-colors ${
-                      isDone
-                        ? "border-emerald-500/35 bg-emerald-500/[0.04]"
-                        : "border-border bg-bg-elevated hover:border-border-strong"
-                    }`}
+                    className="flex flex-col justify-between rounded-xl border border-border bg-bg-elevated p-5 transition-colors duration-150 hover:border-border-strong"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] font-semibold text-accent">
-                            MODULE {mod.number}
-                          </span>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+                          <span className="text-fg-subtle">Module {mod.number}</span>
+                          <span className="text-border-strong">·</span>
                           <span
-                            className={`rounded px-1.5 py-0.5 font-mono text-[9px] uppercase ${
+                            className={
                               isDone
-                                ? "bg-emerald-500/15 text-success"
+                                ? "text-success"
                                 : status === "in-progress"
-                                  ? "bg-blue-500/15 text-accent"
-                                  : "bg-bg-subtle text-fg-subtle"
-                            }`}
+                                  ? "text-accent"
+                                  : "text-fg-subtle"
+                            }
                           >
-                            {isDone ? "Done" : status === "in-progress" ? "In progress" : "Not started"}
+                            {isDone ? "Completed" : status === "in-progress" ? "In progress" : "Not started"}
                           </span>
                         </div>
-                        <h3 className="mt-1 text-sm font-semibold text-fg">{mod.title}</h3>
+                        <h3 className="mt-1.5 text-sm font-medium text-fg">{mod.title}</h3>
                       </div>
 
                       <button
                         type="button"
                         onClick={() => setModuleTopicsComplete(moduleTopicIds, moduleLessonIds, !isDone)}
-                        title={isDone ? "Unmark module" : "Tick module complete"}
+                        title={isDone ? "Unmark module" : "Mark module complete"}
                         aria-label={isDone ? `Unmark ${mod.title}` : `Mark ${mod.title} complete`}
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors duration-150 active:scale-[0.97] ${
                           isDone
                             ? "border-success bg-success text-white"
-                            : "border-border-strong bg-bg text-fg-subtle hover:border-accent hover:text-accent"
+                            : "border-border-strong bg-bg text-transparent hover:border-accent hover:text-accent"
                         }`}
                       >
-                        <Check className="h-3.5 w-3.5" />
+                        <Check className="h-3.5 w-3.5" strokeWidth={2} />
                       </button>
                     </div>
 
-                    <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-bg-subtle">
-                      <motion.div
-                        className={isDone ? "h-full bg-success" : "h-full bg-accent"}
-                        initial={false}
-                        animate={{ width: `${pct}%` }}
-                        transition={{ duration: 0.35 }}
-                      />
-                    </div>
+                    <div className="mt-4">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-subtle">
+                        <div
+                          className={
+                            isDone
+                              ? "h-full w-full origin-left rounded-full bg-success transition-transform duration-300"
+                              : "h-full w-full origin-left rounded-full bg-accent transition-transform duration-300"
+                          }
+                          style={{ transform: `scaleX(${pct / 100})` }}
+                        />
+                      </div>
 
-                    <div className="mt-2.5 flex items-center justify-between text-[11px]">
-                      <span className="font-mono text-fg-muted">
-                        {done}/{total} sections · {pct}%
-                      </span>
-                      <Link
-                        href={`/courses/az-104/${mod.slug}`}
-                        className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
-                      >
-                        {isDone ? "Review" : "Open"} <ArrowRight className="h-3 w-3" />
-                      </Link>
+                      <div className="mt-3 flex items-center justify-between text-xs">
+                        <span className="font-mono tabular-nums text-fg-muted">
+                          {done}/{total} sections · {pct}%
+                        </span>
+                        <Link
+                          href={`/courses/az-104/${mod.slug}`}
+                          className="inline-flex items-center gap-1 font-medium text-fg-muted transition-colors duration-150 hover:text-fg"
+                        >
+                          {isDone ? "Review" : "Open"}
+                          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        </Link>
+                      </div>
                     </div>
-                  </motion.div>
+                  </div>
                 );
               })}
             </div>
           )}
         </section>
 
-        {/* Combined Activity History */}
-        <section className="mt-9 rounded-lg border border-border bg-bg-elevated p-6">
-          <h2 className="text-base font-semibold text-fg">Recent Activity History</h2>
+        {/* Activity history table */}
+        <section className="mt-8 rounded-xl border border-border bg-bg-elevated p-6">
+          <div className="flex items-baseline justify-between border-b border-border pb-4">
+            <h2 className="text-base font-medium text-fg">Activity history</h2>
+            <span className="font-mono text-xs tabular-nums text-fg-subtle">
+              {lessonsDone + labEntries.length} recorded
+            </span>
+          </div>
+
           {labEntries.length === 0 && lessonsDone === 0 ? (
-            <p className="mt-3 text-sm text-fg-muted">
-              No completed lessons or lab attempts yet. Start any lesson in{" "}
-              <Link href="/courses/az-104" className="text-accent hover:underline">Learn</Link>, or validate a lab in{" "}
-              <Link href="/labs" className="text-accent hover:underline">Labs</Link> /{" "}
-              <Link href="/challenges" className="text-accent hover:underline">Challenges</Link>.
+            <p className="mt-4 text-sm text-fg-muted">
+              No completed lessons or lab attempts yet. Start in{" "}
+              <Link href="/courses/az-104" className="font-medium text-accent hover:underline">
+                Learn
+              </Link>
+              ,{" "}
+              <Link href="/labs" className="font-medium text-accent hover:underline">
+                Labs
+              </Link>
+              , or{" "}
+              <Link href="/challenges" className="font-medium text-accent hover:underline">
+                Challenges
+              </Link>
             </p>
           ) : (
-            <div className="mt-4 divide-y divide-border">
-              {Object.entries(activity.completedLessons).map(([id, entry]) => (
-                <div key={id} className="flex items-center justify-between py-3 text-sm">
-                  <div className="flex items-center gap-2.5">
-                    <BookOpen className="h-4 w-4 text-accent" />
-                    <div>
-                      <div className="font-mono text-xs font-medium text-fg">{id}</div>
-                      <div className="text-[11px] text-fg-muted">
-                        Lesson completed {entry.score !== undefined ? `· Quiz ${entry.score}%` : ""}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 font-mono text-[11px] text-fg-subtle">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-                    <span>{new Date(entry.completedAt).toLocaleDateString()}</span>
-                  </div>
-                </div>
-              ))}
-              {labEntries.map(([id, entry]) => (
-                <div key={id} className="flex items-center justify-between py-3 text-sm">
-                  <div className="flex items-center gap-2.5">
-                    {entry.mode === "break-fix" ? (
-                      <Wrench className="h-4 w-4 text-warning" />
-                    ) : (
-                      <FlaskConical className="h-4 w-4 text-accent-cyan" />
-                    )}
-                    <div>
-                      <div className="font-mono text-xs font-medium text-fg">{id}</div>
-                      <div className="text-[11px] text-fg-muted">
-                        Mode: {entry.mode} · Hints used: {entry.hintsUsed}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="text-right font-mono text-[11px]">
-                    <div className={entry.passed ? "text-success" : "text-warning"}>
-                      {entry.passed ? "PASSED" : "INCOMPLETE"} · {entry.score}/{entry.maxScore}
-                    </div>
-                    <div className="text-fg-subtle">
-                      {new Date(entry.completedAt).toLocaleDateString()}
-                    </div>
-                  </div>
-                </div>
-              ))}
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border text-xs text-fg-subtle">
+                    <th className="py-3 pr-4 font-normal">Item</th>
+                    <th className="py-3 pr-4 font-normal">Detail</th>
+                    <th className="py-3 pr-4 text-right font-normal">Result</th>
+                    <th className="py-3 text-right font-normal">Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {Object.entries(activity.completedLessons).map(([id, entry]) => (
+                    <tr
+                      key={id}
+                      className="transition-colors duration-150 hover:bg-bg-subtle/50"
+                    >
+                      <td className="py-3 pr-4">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex w-5 shrink-0 justify-center">
+                            <BookOpen className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
+                          </span>
+                          <span className="font-mono text-xs font-medium text-fg">{id}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 pr-4 text-xs text-fg-muted">
+                        Lesson{entry.score !== undefined ? ` · Quiz ${entry.score}%` : ""}
+                      </td>
+                      <td className="py-3 pr-4 text-right font-mono text-xs tabular-nums text-success">
+                        Completed
+                      </td>
+                      <td className="py-3 text-right font-mono text-xs tabular-nums text-fg-subtle">
+                        {new Date(entry.completedAt).toLocaleDateString()}
+                      </td>
+                    </tr>
+                  ))}
+                  {labEntries.map(([id, entry]) => (
+                    <tr
+                      key={id}
+                      className="transition-colors duration-150 hover:bg-bg-subtle/50"
+                    >
+                      <td className="py-3 pr-4">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex w-5 shrink-0 justify-center">
+                            {entry.mode === "break-fix" ? (
+                              <Wrench className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
+                            ) : (
+                              <FlaskConical className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
+                            )}
+                          </span>
+                          <span className="font-mono text-xs font-medium text-fg">{id}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 pr-4 text-xs tabular-nums text-fg-muted">
+                        {entry.mode === "break-fix" ? "Break & fix" : entry.mode} · {entry.hintsUsed}{" "}
+                        {entry.hintsUsed === 1 ? "hint" : "hints"}
+                      </td>
+                      <td
+                        className={`py-3 pr-4 text-right font-mono text-xs tabular-nums ${
+                          entry.passed ? "text-success" : "text-warning"
+                        }`}
+                      >
+                        {entry.passed ? "Passed" : "Incomplete"} · {entry.score}/{entry.maxScore}
+                      </td>
+                      <td className="py-3 text-right font-mono text-xs tabular-nums text-fg-subtle">
+                        {new Date(entry.completedAt).toLocaleDateString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </section>
-      </div>
+      </motion.div>
     </MotionConfig>
   );
 }

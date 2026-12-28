@@ -138,33 +138,33 @@ export function CommandPalette({
   const iconFor = (cat: SearchItem["category"]) => {
     switch (cat) {
       case "Lesson":
-        return <BookOpen className="h-4 w-4 text-accent" />;
+        return <BookOpen className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />;
       case "Lab":
-        return <FlaskConical className="h-4 w-4 text-accent-cyan" />;
+        return <FlaskConical className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />;
       case "Challenge":
-        return <Wrench className="h-4 w-4 text-warning" />;
+        return <Wrench className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />;
       case "Module":
       case "Course":
-        return <Layers className="h-4 w-4 text-fg-muted" />;
+        return <Layers className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />;
       default:
-        return <Terminal className="h-4 w-4 text-fg-subtle" />;
+        return <Terminal className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />;
     }
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-24 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-24 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label="Search EXILO"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-lg border border-border-strong bg-bg-elevated shadow-2xl"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-border-strong bg-bg-elevated shadow-[0_8px_24px_rgba(0,0,0,0.12)] dark:shadow-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-          <Search className="h-4 w-4 text-fg-subtle" />
+        <div className="flex h-12 items-center gap-3 border-b border-border px-4">
+          <Search className="h-4 w-4 shrink-0 text-fg-subtle" strokeWidth={1.5} />
           <input
             ref={inputRef}
             value={query}
@@ -172,22 +172,22 @@ export function CommandPalette({
               setQuery(e.target.value);
               setActiveIndex(0);
             }}
-            placeholder="Search courses, modules, lessons, labs, glossary..."
+            placeholder="Search"
             className="w-full bg-transparent text-sm text-fg placeholder:text-fg-subtle focus:outline-none"
           />
           <button
             onClick={onClose}
-            className="rounded p-1 text-fg-subtle hover:bg-bg-subtle hover:text-fg"
+            className="flex h-7 w-7 items-center justify-center rounded-md text-fg-subtle transition-colors duration-150 hover:bg-bg-subtle hover:text-fg"
             aria-label="Close search"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
 
         <div className="max-h-80 overflow-y-auto p-2">
           {filtered.length === 0 ? (
             <div className="px-4 py-8 text-center text-sm text-fg-muted">
-              No results found for <span className="font-mono text-fg">&ldquo;{query}&rdquo;</span>.
+              No results for <span className="font-mono text-fg">&ldquo;{query}&rdquo;</span>
             </div>
           ) : (
             filtered.map((item, idx) => (
@@ -198,36 +198,36 @@ export function CommandPalette({
                   router.push(item.href);
                   onClose();
                 }}
-                className={`flex w-full items-start gap-3 rounded-md px-3 py-2.5 text-left transition-colors ${
+                className={`flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors duration-150 ${
                   idx === activeIndex ? "bg-bg-subtle" : "hover:bg-bg-subtle/60"
                 }`}
               >
-                <div className="mt-0.5 shrink-0">{iconFor(item.category)}</div>
+                <div className="mt-0.5 flex w-5 shrink-0 justify-center">{iconFor(item.category)}</div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-sm font-medium text-fg">{item.title}</span>
-                    <span className="shrink-0 rounded border border-border px-1.5 py-0.5 font-mono text-[10px] uppercase text-fg-subtle">
+                    <span className="shrink-0 font-mono text-xs text-fg-subtle">
                       {item.category}
                     </span>
                   </div>
-                  <p className="truncate text-xs text-fg-muted">{item.subtitle}</p>
+                  <p className="mt-0.5 truncate text-xs text-fg-muted">{item.subtitle}</p>
                 </div>
               </button>
             ))
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-border bg-bg-subtle/50 px-4 py-2 text-[11px] text-fg-subtle">
-          <div className="flex items-center gap-3">
-            <span>
-              <kbd>↑</kbd> <kbd>↓</kbd> navigate
+        <div className="flex items-center justify-between border-t border-border bg-bg-subtle/50 px-4 py-2 text-xs text-fg-subtle">
+          <div className="flex items-center gap-4">
+            <span className="inline-flex items-center gap-1">
+              <kbd>↑</kbd> <kbd>↓</kbd> Navigate
             </span>
-            <span>
-              <kbd>Enter</kbd> open
+            <span className="inline-flex items-center gap-1">
+              <kbd>Enter</kbd> Open
             </span>
           </div>
-          <span>
-            <kbd>Esc</kbd> close
+          <span className="inline-flex items-center gap-1">
+            <kbd>Esc</kbd> Close
           </span>
         </div>
       </div>

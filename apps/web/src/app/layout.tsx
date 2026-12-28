@@ -1,24 +1,26 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { IBM_Plex_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 
-const inter = Inter({
+const ibmPlexSans = IBM_Plex_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: ["400", "500", "600"],
+  variable: "--font-sans",
   display: "swap"
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
+  weight: ["400", "500"],
   variable: "--font-mono",
   display: "swap"
 });
 
 export const metadata: Metadata = {
-  title: "EXILO — Experience the possible.",
+  title: "EXILO — Azure infrastructure simulator and AZ-104 labs",
   description:
-    "EXILO: Experience the possible. Learn cloud infrastructure, visualize architectures, experiment in deterministic browser-based simulators, and prove practical engineering skills."
+    "Learn cloud infrastructure, visualize architectures, experiment in deterministic browser-based simulators, and prove practical engineering skills."
 };
 
 export default function RootLayout({
@@ -27,7 +29,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${ibmPlexSans.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{
