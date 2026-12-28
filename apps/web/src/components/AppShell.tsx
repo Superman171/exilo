@@ -3,17 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Moon, Search, Settings, Sun, User } from "lucide-react";
-import {
-  AUTH_CACHE_KEY,
-  fetchCurrentUser,
-  loadCachedAuthUser,
-  logoutAccount,
-  saveCachedAuthUser,
-  type AuthUser
-} from "@/lib/api";
-import { loadActivity, loadTheme, saveActivity, saveTheme } from "@/lib/storage";
+import { usePathname } from "next/navigation";
+import { Moon, Search, Settings, Sun, User } from "lucide-react";
+import { DEFAULT_ACTIVITY, loadActivity, loadTheme, saveTheme } from "@/lib/storage";
 import { SiteFooter } from "./SiteFooter";
 
 const CommandPalette = dynamic(
@@ -32,10 +24,9 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [searchOpen, setSearchOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const [profile, setProfile] = useState(DEFAULT_ACTIVITY.profile);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const profileRef = useRef<HTMLDivElement>(null);
 
@@ -43,60 +34,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const initial = loadTheme();
     setTheme(initial);
     document.documentElement.classList.toggle("dark", initial === "dark");
-    const syncUserProfile = (u: AuthUser | null) => {
-      setUser(u);
-      if (!u) return;
-      const act = loadActivity();
-      const nextHeadline = u.headline || act.profile.headline;
-      if (
-        act.profile.displayName !== u.displayName ||
-        act.profile.username !== u.username ||
-        act.profile.headline !== nextHeadline
-      ) {
-        saveActivity({
-          ...act,
-          profile: {
-            ...act.profile,
-            displayName: u.displayName,
-            username: u.username,
-            headline: nextHeadline
-          }
-        });
-      }
-    };
 
-    // Immediately show cached signed-in user across all tabs without flashing "Sign in"
-    const cached = loadCachedAuthUser();
-    if (cached) {
-      syncUserProfile(cached);
-    }
+    const syncProfile = () => {
+      setProfile(loadActivity().profile);
+    };
+    syncProfile();
 
-    void fetchCurrentUser().then(syncUserProfile);
-
-    const onAuthChanged = () => {
-      const latestCached = loadCachedAuthUser();
-      setUser(latestCached);
-      void fetchCurrentUser().then(syncUserProfile);
-    };
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === AUTH_CACHE_KEY) {
-        syncUserProfile(loadCachedAuthUser());
-      }
-    };
-    const onRequireAuth = (e: Event) => {
-      const detail = (e as CustomEvent<{ redirectTo?: string }>).detail;
-      const next = detail?.redirectTo;
-      router.push(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
-    };
-    window.addEventListener("exilo-auth-changed", onAuthChanged);
-    window.addEventListener("storage", onStorage);
-    window.addEventListener("exilo-require-auth", onRequireAuth);
+    window.addEventListener("exilo-activity-updated", syncProfile);
+    window.addEventListener("storage", syncProfile);
     return () => {
-      window.removeEventListener("exilo-auth-changed", onAuthChanged);
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener("exilo-require-auth", onRequireAuth);
+      window.removeEventListener("exilo-activity-updated", syncProfile);
+      window.removeEventListener("storage", syncProfile);
     };
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     setProfileOpen(false);
@@ -120,34 +70,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, [profileOpen]);
 
-  const handleLogout = async () => {
-    setProfileOpen(false);
-    try {
-      await logoutAccount();
-    } finally {
-      saveCachedAuthUser(null);
-      setUser(null);
-      const act = loadActivity();
-      saveActivity({
-        ...act,
-        profile: {
-          ...act.profile,
-          displayName: "Learner",
-          username: "learner"
-        }
-      });
-      window.dispatchEvent(new Event("exilo-auth-changed"));
-    }
-  };
-
-  const userInitials = user
-    ? (user.displayName || user.username)
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase() ?? "")
-        .join("") || "U"
-    : "";
+  const userInitials =
+    (profile.displayName || profile.username)
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "L";
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -236,67 +165,48 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {theme === "light" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
             </button>
 
-            {user ? (
-              <div ref={profileRef} className="relative shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setProfileOpen((o) => !o)}
-                  aria-label="Open profile menu"
-                  aria-expanded={profileOpen}
-                  title={user.displayName || user.username}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-strong bg-accent text-xs font-semibold text-white transition-opacity hover:opacity-90"
-                >
-                  {userInitials}
-                </button>
-
-                {profileOpen && (
-                  <div
-                    role="menu"
-                    className="absolute right-0 top-10 z-50 w-52 overflow-hidden rounded-lg border border-border bg-bg-elevated py-1 shadow-lg"
-                  >
-                    <div className="border-b border-border px-3 py-2">
-                      <div className="truncate text-xs font-semibold text-fg">{user.displayName}</div>
-                      <div className="truncate text-[11px] text-fg-muted">{user.email}</div>
-                    </div>
-                    <Link
-                      href="/profile"
-                      role="menuitem"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2 text-xs text-fg hover:bg-bg-subtle"
-                    >
-                      <User className="h-3.5 w-3.5 text-fg-muted" />
-                      Profile
-                    </Link>
-                    <Link
-                      href="/settings"
-                      role="menuitem"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2 text-xs text-fg hover:bg-bg-subtle"
-                    >
-                      <Settings className="h-3.5 w-3.5 text-fg-muted" />
-                      Settings
-                    </Link>
-                    <div className="my-1 border-t border-border" />
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={handleLogout}
-                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-danger hover:bg-bg-subtle"
-                    >
-                      <LogOut className="h-3.5 w-3.5" />
-                      Sign out
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <Link
-                href="/login"
-                className="shrink-0 whitespace-nowrap rounded-md bg-accent px-2.5 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
+            <div ref={profileRef} className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setProfileOpen((o) => !o)}
+                aria-label="Open profile menu"
+                aria-expanded={profileOpen}
+                title={profile.displayName || profile.username}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-strong bg-accent text-xs font-semibold text-white transition-opacity hover:opacity-90"
               >
-                Sign in
-              </Link>
-            )}
+                {userInitials}
+              </button>
+
+              {profileOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-10 z-50 w-52 overflow-hidden rounded-lg border border-border bg-bg-elevated py-1 shadow-lg"
+                >
+                  <div className="border-b border-border px-3 py-2">
+                    <div className="truncate text-xs font-semibold text-fg">{profile.displayName}</div>
+                    <div className="truncate font-mono text-[11px] text-fg-muted">@{profile.username}</div>
+                  </div>
+                  <Link
+                    href="/profile"
+                    role="menuitem"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-2 px-3 py-2 text-xs text-fg hover:bg-bg-subtle"
+                  >
+                    <User className="h-3.5 w-3.5 text-fg-muted" />
+                    Profile
+                  </Link>
+                  <Link
+                    href="/settings"
+                    role="menuitem"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-2 px-3 py-2 text-xs text-fg hover:bg-bg-subtle"
+                  >
+                    <Settings className="h-3.5 w-3.5 text-fg-muted" />
+                    Settings
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </header>

@@ -5,6 +5,7 @@ import type { SimulationState } from "@exilo/simulation-engine";
 
 const ACTIVITY_KEY = "exilo.activity.v1";
 const SIM_PREFIX = "exilo.sim.v1.";
+const NOTES_PREFIX = "exilo.notes.v1.";
 const THEME_KEY = "exilo.theme.v1";
 
 export const DEFAULT_ACTIVITY: UserActivityState = {
@@ -180,6 +181,39 @@ export function saveSimulationState(key: string, state: SimulationState): void {
 export function clearSimulationState(key: string): void {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(SIM_PREFIX + key);
+}
+
+export interface LocalLessonNote {
+  content: string;
+  updatedAt: string | null;
+}
+
+export function loadLessonNoteLocal(lessonId: string): LocalLessonNote {
+  if (typeof window === "undefined") return { content: "", updatedAt: null };
+  try {
+    const raw = window.localStorage.getItem(NOTES_PREFIX + lessonId);
+    if (!raw) return { content: "", updatedAt: null };
+    const parsed = JSON.parse(raw) as Partial<LocalLessonNote>;
+    return {
+      content: typeof parsed.content === "string" ? parsed.content : "",
+      updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : null
+    };
+  } catch {
+    return { content: "", updatedAt: null };
+  }
+}
+
+export function saveLessonNoteLocal(lessonId: string, content: string): LocalLessonNote {
+  const updatedAt = new Date().toISOString();
+  const payload: LocalLessonNote = { content, updatedAt };
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(NOTES_PREFIX + lessonId, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+  return payload;
 }
 
 export function loadTheme(): "light" | "dark" {

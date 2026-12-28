@@ -1,10 +1,11 @@
-import { Suspense } from "react";
-import { AuthPageView } from "@/components/AuthPageView";
+import { redirect } from "next/navigation";
 
-export default function RegisterPage() {
-  return (
-    <Suspense fallback={<div className="mx-auto max-w-md px-4 py-20 text-center text-sm text-fg-muted">Loading…</div>}>
-      <AuthPageView mode="register" />
-    </Suspense>
-  );
+export default async function RegisterPage({
+  searchParams
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const { next } = await searchParams;
+  const target = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  redirect(target);
 }

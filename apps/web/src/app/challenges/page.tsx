@@ -1,6 +1,6 @@
+import Link from "next/link";
 import { LABS } from "@exilo/shared";
 import { ArrowRight, Clock, Wrench } from "lucide-react";
-import { AuthGateLink } from "@/components/AuthGateLink";
 
 export default function ChallengesPage() {
   const challenges = LABS.filter((l) => l.availableModes.includes("break-fix") || l.availableModes.includes("challenge"));
@@ -34,12 +34,12 @@ export default function ChallengesPage() {
             <h2 className="mt-3 text-lg font-semibold text-fg">{ch.title}</h2>
             <p className="mt-1.5 text-sm text-fg-muted">{ch.subtitle}</p>
             <div className="mt-6 border-t border-border pt-4">
-              <AuthGateLink
+              <Link
                 href={`/challenges/${ch.id}`}
                 className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover"
               >
                 Start challenge <ArrowRight className="h-4 w-4" />
-              </AuthGateLink>
+              </Link>
             </div>
           </div>
         ))}

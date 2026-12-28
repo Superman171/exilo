@@ -4,30 +4,22 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LABS, type UserActivityState } from "@exilo/shared";
 import { CheckCircle2, Lock, Settings, ShieldAlert } from "lucide-react";
-import { fetchCurrentUser, loadCachedAuthUser, type AuthUser } from "@/lib/api";
 import { DEFAULT_ACTIVITY, loadActivity } from "@/lib/storage";
 
 export function ProfileSection() {
   const [activity, setActivity] = useState<UserActivityState>(DEFAULT_ACTIVITY);
-  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
     setActivity(loadActivity());
-    const cached = loadCachedAuthUser();
-    if (cached) setAuthUser(cached);
-    void fetchCurrentUser().then((u) => setAuthUser(u));
 
     const onActivityUpdated = () => setActivity(loadActivity());
     window.addEventListener("exilo-activity-updated", onActivityUpdated);
     return () => window.removeEventListener("exilo-activity-updated", onActivityUpdated);
   }, []);
 
-  const displayName =
-    authUser?.displayName || activity.profile.displayName || "Learner";
-  const username =
-    authUser?.username || activity.profile.username || "learner";
-  const headline =
-    authUser?.headline || activity.profile.headline || "Cloud Engineering Track · AZ-104";
+  const displayName = activity.profile.displayName || "Learner";
+  const username = activity.profile.username || "learner";
+  const headline = activity.profile.headline || "Cloud Engineering Track · AZ-104";
 
   const initials =
     displayName

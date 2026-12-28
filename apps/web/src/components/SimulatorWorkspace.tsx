@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
   addNsgRule,
   associateNsgWithSubnet,
@@ -35,12 +34,7 @@ import {
 import type { LabDefinition, LabMode } from "@exilo/shared";
 import {
   evaluateLabOnServer,
-  fetchCurrentUser,
-  fetchWorkspaceSimulation,
   requestMentorHint,
-  resetWorkspaceSimulation,
-  saveWorkspaceSimulation,
-  type AuthUser,
   type MentorHintResponse
 } from "@/lib/api";
 import {
@@ -54,7 +48,6 @@ import {
   Cpu,
   Layers,
   Loader2,
-  Lock,
   Maximize2,
   Minimize2,
   Network,
@@ -69,7 +62,12 @@ import {
   X,
   XCircle
 } from "lucide-react";
-import { recordLabAttempt } from "@/lib/storage";
+import {
+  clearSimulationState,
+  loadSimulationState,
+  recordLabAttempt,
+  saveSimulationState
+} from "@/lib/storage";
 import { PlaygroundGuideModal, PlaygroundQuickGuide } from "./PlaygroundGuide";
 
 const TopologyCanvas = dynamic(
@@ -99,11 +97,8 @@ export function SimulatorWorkspace({
   lab,
   exitHref = "/labs"
 }: SimulatorWorkspaceProps) {
-  const pathname = usePathname();
   const [state, setState] = useState<SimulationState>(() => buildPresetState(presetId));
   const [hydrated, setHydrated] = useState(false);
-  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
-  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const skipNextSaveRef = useRef(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<LabMode>(lab?.defaultMode ?? "guided");
@@ -286,79 +281,29 @@ export function SimulatorWorkspace({
     }
   };
 
-  // Hydrate user-specific simulation state strictly from PostgreSQL (no localStorage fallback)
+  // Hydrate simulation state directly from browser storage (no sign-in required)
   useEffect(() => {
-    let active = true;
-    const hydrate = async () => {
-      setSaveLabel("Loading…");
-      const user = await fetchCurrentUser();
-      if (!active) return;
-      setAuthUser(user);
+    const saved = loadSimulationState(storageKey);
+    skipNextSaveRef.current = true;
+    setState(saved ?? buildPresetState(presetId));
+    setSaveLabel("Saved locally");
+    setHydrated(true);
+  }, [storageKey, presetId]);
 
-      if (!user) {
-        skipNextSaveRef.current = true;
-        setLoadedKey(null);
-        setState(buildPresetState(presetId));
-        setSaveLabel("Sign in to save");
-        setHydrated(true);
-        return;
-      }
-
-      try {
-        const res = await fetchWorkspaceSimulation({
-          workspaceKey: storageKey,
-          presetId,
-          labSlug: lab?.id
-        });
-        if (!active) return;
-        skipNextSaveRef.current = true;
-        setState(res.state);
-        setLoadedKey(`${user.id}:${storageKey}`);
-        setSaveLabel(`Synced · @${user.username}`);
-      } catch {
-        if (!active) return;
-        setLoadedKey(null);
-        setSaveLabel("Server sync unavailable");
-      } finally {
-        if (active) setHydrated(true);
-      }
-    };
-
-    void hydrate();
-    const onAuthChanged = () => {
-      void hydrate();
-    };
-    window.addEventListener("exilo-auth-changed", onAuthChanged);
-    return () => {
-      active = false;
-      window.removeEventListener("exilo-auth-changed", onAuthChanged);
-    };
-  }, [storageKey, presetId, lab?.id]);
-
-  // Persist every state change directly to PostgreSQL for the signed-in user
+  // Persist every state change directly in browser storage
   useEffect(() => {
-    if (!hydrated || !authUser || loadedKey !== `${authUser.id}:${storageKey}`) return;
+    if (!hydrated) return;
     if (skipNextSaveRef.current) {
       skipNextSaveRef.current = false;
       return;
     }
     setSaveLabel("Saving…");
     const timer = window.setTimeout(() => {
-      void saveWorkspaceSimulation({
-        workspaceKey: storageKey,
-        state,
-        presetId,
-        labSlug: lab?.id
-      })
-        .then(() => {
-          setSaveLabel(`Synced · @${authUser.username}`);
-        })
-        .catch(() => {
-          setSaveLabel("Sync failed");
-        });
-    }, 350);
+      saveSimulationState(storageKey, state);
+      setSaveLabel("Saved locally");
+    }, 250);
     return () => window.clearTimeout(timer);
-  }, [state, storageKey, presetId, lab?.id, hydrated, authUser, loadedKey]);
+  }, [state, storageKey, hydrated]);
 
   useEffect(() => {
     cliEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -392,10 +337,6 @@ export function SimulatorWorkspace({
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!authUser) {
-      setErrorBanner("Sign in to create or modify simulated resources.");
-      return;
-    }
     setErrorBanner(null);
 
     let res;
@@ -452,10 +393,6 @@ export function SimulatorWorkspace({
   };
 
   const handleDeleteSelected = () => {
-    if (!authUser) {
-      setErrorBanner("Sign in to delete simulated resources.");
-      return;
-    }
     if (!selectedId) return;
     setErrorBanner(null);
     const res = deleteResource(state, selectedId);
@@ -469,10 +406,6 @@ export function SimulatorWorkspace({
 
   const handleAddRule = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!authUser) {
-      setErrorBanner("Sign in to edit NSG rules.");
-      return;
-    }
     if (!selectedResource || selectedResource.type !== "Microsoft.Network/networkSecurityGroups") return;
     setErrorBanner(null);
 
@@ -586,7 +519,7 @@ export function SimulatorWorkspace({
     }
   };
 
-  const handleReset = async () => {
+  const handleReset = () => {
     setSelectedId(null);
     setEvaluation(null);
     setPassModalOpen(false);
@@ -595,68 +528,15 @@ export function SimulatorWorkspace({
     setErrorBanner(null);
     setTrafficResult(null);
 
-    if (authUser) {
-      try {
-        const res = await resetWorkspaceSimulation({
-          workspaceKey: storageKey,
-          presetId,
-          labSlug: lab?.id
-        });
-        skipNextSaveRef.current = true;
-        setState(res.state);
-        setSaveLabel(`Synced · @${authUser.username}`);
-        return;
-      } catch {
-        setErrorBanner("Failed to reset environment on server.");
-        return;
-      }
-    }
-
+    clearSimulationState(storageKey);
     const fresh = buildPresetState(presetId);
+    skipNextSaveRef.current = true;
     setState(fresh);
-    setSaveLabel("Sign in to save");
+    setSaveLabel("Saved locally");
   };
-
-  const isLocked = hydrated && !authUser;
-  const loginHref = `/login?next=${encodeURIComponent(pathname || "/playground")}`;
-  const registerHref = `/register?next=${encodeURIComponent(pathname || "/playground")}`;
 
   return (
     <div className="sf-canvas-theme relative flex h-[calc(100vh-56px)] flex-col overflow-hidden bg-canvas text-slate-200">
-      {isLocked && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Sign in required"
-          className="absolute inset-0 z-40 flex items-center justify-center bg-bg/65 p-4 backdrop-blur-sm dark:bg-canvas/75"
-        >
-          <div className="w-full max-w-md rounded-xl border border-border bg-bg-elevated p-7 text-center shadow-xl">
-            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-border bg-bg-subtle">
-              <Lock className="h-5 w-5 text-accent" />
-            </div>
-            <h2 className="mt-4 text-lg font-semibold tracking-tight text-fg">
-              Sign in to unlock your workspace
-            </h2>
-            <p className="mt-1.5 text-sm text-fg-muted">
-              Create, edit, and run Azure CLI commands inside your private PostgreSQL-synced environment.
-            </p>
-            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
-              <Link
-                href={loginHref}
-                className="inline-flex items-center justify-center rounded-md bg-accent px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
-              >
-                Sign in
-              </Link>
-              <Link
-                href={registerHref}
-                className="inline-flex items-center justify-center rounded-md border border-border-strong bg-bg px-5 py-2 text-sm font-medium text-fg transition-colors hover:bg-bg-subtle"
-              >
-                Create account
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
       {/* Top workspace bar */}
       <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-canvas-border bg-canvas-surface px-2.5 sm:gap-3 sm:px-4">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -669,11 +549,7 @@ export function SimulatorWorkspace({
             <span className="hidden sm:inline">Exit</span>
           </Link>
           <span className="truncate text-sm font-medium text-white">{title}</span>
-          <span
-            className={`hidden shrink-0 whitespace-nowrap font-mono text-[10px] sm:inline ${
-              authUser ? "text-emerald-400" : "text-amber-400"
-            }`}
-          >
+          <span className="hidden shrink-0 whitespace-nowrap font-mono text-[10px] text-emerald-400 sm:inline">
             ● {saveLabel}
           </span>
         </div>

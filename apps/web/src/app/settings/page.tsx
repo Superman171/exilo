@@ -2,19 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { fetchCurrentUser, updateUserProfile, type AuthUser } from "@/lib/api";
 import { DEFAULT_ACTIVITY, loadActivity, saveActivity } from "@/lib/storage";
 
 export default function SettingsPage() {
-  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [displayName, setDisplayName] = useState(DEFAULT_ACTIVITY.profile.displayName);
   const [username, setUsername] = useState(DEFAULT_ACTIVITY.profile.username);
   const [headline, setHeadline] = useState(DEFAULT_ACTIVITY.profile.headline);
   const [linkedInUrl, setLinkedInUrl] = useState("");
   const [linkedInError, setLinkedInError] = useState("");
-  const [saveError, setSaveError] = useState("");
   const [savedNotice, setSavedNotice] = useState("");
-  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const act = loadActivity();
@@ -22,19 +18,10 @@ export default function SettingsPage() {
     setUsername(act.profile.username);
     setHeadline(act.profile.headline);
     setLinkedInUrl(act.profile.linkedInUrl ?? "");
-
-    void fetchCurrentUser().then((u) => {
-      if (!u) return;
-      setAuthUser(u);
-      setDisplayName(u.displayName);
-      setUsername(u.username);
-      if (u.headline) setHeadline(u.headline);
-    });
   }, []);
 
-  const handleSave = async (e: React.FormEvent) => {
+  const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    setSaveError("");
     setSavedNotice("");
 
     const cleanedLi = linkedInUrl.trim();
@@ -48,36 +35,19 @@ export default function SettingsPage() {
     const nextUsername = username.trim().toLowerCase().replace(/[^a-z0-9-_]/g, "") || "learner";
     const nextHeadline = headline.trim() || "Cloud Engineering Track · AZ-104";
 
-    setSaving(true);
-    try {
-      if (authUser) {
-        const updated = await updateUserProfile({
-          displayName: nextDisplayName,
-          username: nextUsername,
-          headline: nextHeadline
-        });
-        setAuthUser(updated);
+    const act = loadActivity();
+    saveActivity({
+      ...act,
+      profile: {
+        displayName: nextDisplayName,
+        username: nextUsername,
+        headline: nextHeadline,
+        linkedInUrl: cleanedLi || undefined
       }
+    });
 
-      const act = loadActivity();
-      saveActivity({
-        ...act,
-        profile: {
-          displayName: nextDisplayName,
-          username: nextUsername,
-          headline: nextHeadline,
-          linkedInUrl: cleanedLi || undefined
-        }
-      });
-
-      window.dispatchEvent(new Event("exilo-auth-changed"));
-      setSavedNotice(authUser ? "Profile synced to your account." : "Settings saved locally.");
-      setTimeout(() => setSavedNotice(""), 2500);
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : "Could not save profile");
-    } finally {
-      setSaving(false);
-    }
+    setSavedNotice("Preferences saved.");
+    setTimeout(() => setSavedNotice(""), 2500);
   };
 
   return (
@@ -154,19 +124,12 @@ export default function SettingsPage() {
           {linkedInError && <p className="mt-1 text-xs text-danger">{linkedInError}</p>}
         </div>
 
-        {saveError && (
-          <div className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-800 dark:border-red-500/40 dark:bg-red-950/50 dark:text-red-200">
-            {saveError}
-          </div>
-        )}
-
         <div className="flex items-center gap-3">
           <button
             type="submit"
-            disabled={saving}
-            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover"
           >
-            {saving ? "Saving…" : "Save preferences"}
+            Save preferences
           </button>
           {savedNotice && <span className="text-xs text-success">{savedNotice}</span>}
         </div>
