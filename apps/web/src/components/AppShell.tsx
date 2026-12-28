@@ -8,12 +8,20 @@ import { LogOut, Moon, Search, Settings, Sun, User } from "lucide-react";
 import {
   AUTH_CACHE_KEY,
   fetchCurrentUser,
+  fetchServerProgress,
   loadCachedAuthUser,
   logoutAccount,
   saveCachedAuthUser,
   type AuthUser
 } from "@/lib/api";
-import { loadActivity, loadTheme, saveActivity, saveTheme } from "@/lib/storage";
+import {
+  clearLegacyActivity,
+  loadActivity,
+  loadTheme,
+  mergeServerProgress,
+  saveActivity,
+  saveTheme
+} from "@/lib/storage";
 import { SiteFooter } from "./SiteFooter";
 
 const CommandPalette = dynamic(
@@ -43,23 +51,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const initial = loadTheme();
     setTheme(initial);
     document.documentElement.classList.toggle("dark", initial === "dark");
-    const syncUserProfile = (u: AuthUser | null) => {
+    const syncUserProfile = (u: AuthUser | null, hydrateServer = false) => {
       setUser(u);
-      if (!u) return;
-      const act = loadActivity();
+      clearLegacyActivity();
+      if (!u) {
+        window.dispatchEvent(new Event("exilo-activity-updated"));
+        return;
+      }
+      const act = loadActivity(u.id);
       const nextHeadline = u.headline || act.profile.headline;
       if (
         act.profile.displayName !== u.displayName ||
         act.profile.username !== u.username ||
         act.profile.headline !== nextHeadline
       ) {
-        saveActivity({
-          ...act,
-          profile: {
-            ...act.profile,
-            displayName: u.displayName,
-            username: u.username,
-            headline: nextHeadline
+        saveActivity(
+          {
+            ...act,
+            profile: {
+              ...act.profile,
+              displayName: u.displayName,
+              username: u.username,
+              headline: nextHeadline
+            }
+          },
+          u.id
+        );
+      } else {
+        window.dispatchEvent(new Event("exilo-activity-updated"));
+      }
+
+      if (hydrateServer) {
+        void fetchServerProgress().then((progress) => {
+          if (progress) {
+            mergeServerProgress(u.id, progress);
           }
         });
       }
@@ -68,19 +93,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     // Immediately show cached signed-in user across all tabs without flashing "Sign in"
     const cached = loadCachedAuthUser();
     if (cached) {
-      syncUserProfile(cached);
+      syncUserProfile(cached, false);
+    } else {
+      clearLegacyActivity();
     }
 
-    void fetchCurrentUser().then(syncUserProfile);
+    void fetchCurrentUser().then((u) => syncUserProfile(u, true));
 
     const onAuthChanged = () => {
       const latestCached = loadCachedAuthUser();
       setUser(latestCached);
-      void fetchCurrentUser().then(syncUserProfile);
+      void fetchCurrentUser().then((u) => syncUserProfile(u, true));
     };
     const onStorage = (e: StorageEvent) => {
       if (e.key === AUTH_CACHE_KEY) {
-        syncUserProfile(loadCachedAuthUser());
+        syncUserProfile(loadCachedAuthUser(), false);
       }
     };
     const onRequireAuth = (e: Event) => {
@@ -126,17 +153,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       await logoutAccount();
     } finally {
       saveCachedAuthUser(null);
+      clearLegacyActivity();
       setUser(null);
-      const act = loadActivity();
-      saveActivity({
-        ...act,
-        profile: {
-          ...act.profile,
-          displayName: "Learner",
-          username: "learner"
-        }
-      });
       window.dispatchEvent(new Event("exilo-auth-changed"));
+      window.dispatchEvent(new Event("exilo-activity-updated"));
     }
   };
 

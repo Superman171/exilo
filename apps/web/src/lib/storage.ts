@@ -3,7 +3,9 @@
 import type { LabMode, UserActivityState } from "@exilo/shared";
 import type { SimulationState } from "@exilo/simulation-engine";
 
-const ACTIVITY_KEY = "exilo.activity.v1";
+const LEGACY_ACTIVITY_KEY = "exilo.activity.v1";
+const ACTIVITY_KEY_PREFIX = "exilo.activity.v2.";
+const AUTH_CACHE_KEY = "exilo.auth.user.v1";
 const SIM_PREFIX = "exilo.sim.v1.";
 const THEME_KEY = "exilo.theme.v1";
 
@@ -19,10 +21,34 @@ export const DEFAULT_ACTIVITY: UserActivityState = {
   }
 };
 
-export function loadActivity(): UserActivityState {
-  if (typeof window === "undefined") return DEFAULT_ACTIVITY;
+export function getActiveUserId(): string | null {
+  if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(ACTIVITY_KEY);
+    const raw = window.localStorage.getItem(AUTH_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { id?: unknown };
+    return typeof parsed?.id === "string" && parsed.id.length > 0 ? parsed.id : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearLegacyActivity(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(LEGACY_ACTIVITY_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadActivity(explicitUserId?: string | null): UserActivityState {
+  if (typeof window === "undefined") return DEFAULT_ACTIVITY;
+  const userId = explicitUserId !== undefined ? explicitUserId : getActiveUserId();
+  if (!userId) return DEFAULT_ACTIVITY;
+
+  try {
+    const raw = window.localStorage.getItem(ACTIVITY_KEY_PREFIX + userId);
     if (!raw) return DEFAULT_ACTIVITY;
     const parsed = JSON.parse(raw) as Partial<UserActivityState>;
     return {
@@ -40,17 +66,90 @@ export function loadActivity(): UserActivityState {
   }
 }
 
-export function saveActivity(next: UserActivityState): void {
+export function saveActivity(next: UserActivityState, explicitUserId?: string | null): void {
   if (typeof window === "undefined") return;
+  const userId = explicitUserId !== undefined ? explicitUserId : getActiveUserId();
+  if (!userId) return;
+
   try {
-    window.localStorage.setItem(ACTIVITY_KEY, JSON.stringify(next));
+    window.localStorage.setItem(ACTIVITY_KEY_PREFIX + userId, JSON.stringify(next));
     window.dispatchEvent(new Event("exilo-activity-updated"));
   } catch {
     // Ignore storage quota errors
   }
 }
 
+export function mergeServerProgress(
+  userId: string,
+  server: {
+    lessonProgress: Array<{
+      currentStep: number;
+      completed: boolean;
+      score: number | null;
+      completedAt: string | null;
+      updatedAt: string;
+      lesson: { slug: string; title: string };
+    }>;
+    labAttempts: Array<{
+      mode: string;
+      score: number;
+      maxScore: number;
+      passed: boolean;
+      hintsUsed: number;
+      submittedAt: string;
+      lab: { slug: string; title: string; moduleSlug: string };
+    }>;
+  }
+): void {
+  if (typeof window === "undefined" || !userId) return;
+  const current = loadActivity(userId);
+  const nextLessons = { ...current.completedLessons };
+  const nextSteps = { ...current.lessonCurrentStep };
+  const nextLabs = { ...current.completedLabs };
+
+  for (const lp of server.lessonProgress) {
+    const slug = lp.lesson.slug;
+    if (typeof lp.currentStep === "number") {
+      nextSteps[slug] = Math.max(nextSteps[slug] ?? 0, lp.currentStep);
+    }
+    if (lp.completed) {
+      nextLessons[slug] = {
+        completedAt: lp.completedAt ?? lp.updatedAt,
+        score: lp.score ?? nextLessons[slug]?.score
+      };
+    }
+  }
+
+  for (const attempt of server.labAttempts) {
+    const slug = attempt.lab.slug;
+    const prev = nextLabs[slug];
+    const mode: LabMode =
+      attempt.mode === "break-fix" || attempt.mode === "challenge" ? attempt.mode : "guided";
+    if (!prev || attempt.score >= prev.score || (attempt.passed && !prev.passed)) {
+      nextLabs[slug] = {
+        score: attempt.score,
+        maxScore: attempt.maxScore,
+        passed: attempt.passed,
+        mode,
+        hintsUsed: attempt.hintsUsed,
+        completedAt: attempt.submittedAt
+      };
+    }
+  }
+
+  saveActivity(
+    {
+      ...current,
+      completedLessons: nextLessons,
+      lessonCurrentStep: nextSteps,
+      completedLabs: nextLabs
+    },
+    userId
+  );
+}
+
 export function recordLessonStep(lessonId: string, stepIndex: number): void {
+  if (!getActiveUserId()) return;
   const current = loadActivity();
   saveActivity({
     ...current,
@@ -62,6 +161,7 @@ export function recordLessonStep(lessonId: string, stepIndex: number): void {
 }
 
 export function toggleTopicComplete(topicId: string): boolean {
+  if (!getActiveUserId()) return false;
   const current = loadActivity();
   const nextTopics = { ...(current.completedTopics ?? {}) };
   let isNowDone = false;
@@ -83,6 +183,7 @@ export function setModuleTopicsComplete(
   lessonIds: string[],
   done: boolean
 ): void {
+  if (!getActiveUserId()) return;
   const current = loadActivity();
   const nextTopics = { ...(current.completedTopics ?? {}) };
   const nextLessons = { ...current.completedLessons };
@@ -113,6 +214,7 @@ export function setModuleTopicsComplete(
 }
 
 export function markLessonComplete(lessonId: string, score?: number): void {
+  if (!getActiveUserId()) return;
   const current = loadActivity();
   saveActivity({
     ...current,
@@ -136,6 +238,7 @@ export function recordLabAttempt(
     hintsUsed: number;
   }
 ): void {
+  if (!getActiveUserId()) return;
   const current = loadActivity();
   const prev = current.completedLabs[labId];
   // Keep best attempt or update when newly passed

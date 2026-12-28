@@ -6,6 +6,7 @@ import type { CurriculumModule, UserActivityState } from "@exilo/shared";
 import { BookOpen, Check, CheckCircle2, FlaskConical, RotateCcw } from "lucide-react";
 import {
   DEFAULT_ACTIVITY,
+  getActiveUserId,
   loadActivity,
   setModuleTopicsComplete,
   toggleTopicComplete
@@ -15,10 +16,16 @@ export function ModuleTopicChecklist({ mod }: { mod: CurriculumModule }) {
   const [activity, setActivity] = useState<UserActivityState>(DEFAULT_ACTIVITY);
 
   useEffect(() => {
-    setActivity(loadActivity());
-    const handler = () => setActivity(loadActivity());
-    window.addEventListener("exilo-activity-updated", handler);
-    return () => window.removeEventListener("exilo-activity-updated", handler);
+    const refresh = () => setActivity(loadActivity());
+    refresh();
+    window.addEventListener("exilo-activity-updated", refresh);
+    window.addEventListener("exilo-auth-changed", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("exilo-activity-updated", refresh);
+      window.removeEventListener("exilo-auth-changed", refresh);
+      window.removeEventListener("storage", refresh);
+    };
   }, []);
 
   const isTopicDone = (topic: CurriculumModule["topics"][number]) => {
@@ -63,7 +70,17 @@ export function ModuleTopicChecklist({ mod }: { mod: CurriculumModule }) {
 
           <button
             type="button"
-            onClick={() => setModuleTopicsComplete(moduleTopicIds, moduleLessonIds, !allDone)}
+            onClick={() => {
+              if (!getActiveUserId()) {
+                window.dispatchEvent(
+                  new CustomEvent("exilo-require-auth", {
+                    detail: { redirectTo: `/courses/az-104/${mod.slug}` }
+                  })
+                );
+                return;
+              }
+              setModuleTopicsComplete(moduleTopicIds, moduleLessonIds, !allDone);
+            }}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-bg px-3 text-xs font-medium text-fg transition-colors duration-150 hover:border-border-strong hover:bg-bg-subtle active:scale-[0.98]"
           >
             {allDone ? (
@@ -102,7 +119,17 @@ export function ModuleTopicChecklist({ mod }: { mod: CurriculumModule }) {
               <div className="flex items-start gap-3">
                 <button
                   type="button"
-                  onClick={() => toggleTopicComplete(topic.id)}
+                  onClick={() => {
+                    if (!getActiveUserId()) {
+                      window.dispatchEvent(
+                        new CustomEvent("exilo-require-auth", {
+                          detail: { redirectTo: `/courses/az-104/${mod.slug}` }
+                        })
+                      );
+                      return;
+                    }
+                    toggleTopicComplete(topic.id);
+                  }}
                   aria-label={done ? `Unmark ${topic.title}` : `Mark ${topic.title} complete`}
                   aria-pressed={done}
                   className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors duration-150 active:scale-[0.96] ${

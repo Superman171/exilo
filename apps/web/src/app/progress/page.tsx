@@ -7,6 +7,7 @@ import { AZ104_COURSE, LABS, LESSONS, type CurriculumModule, type UserActivitySt
 import { ArrowRight, BookOpen, Check, FlaskConical, Wrench } from "lucide-react";
 import {
   DEFAULT_ACTIVITY,
+  getActiveUserId,
   loadActivity,
   setModuleTopicsComplete
 } from "@/lib/storage";
@@ -20,10 +21,16 @@ export default function ProgressPage() {
   const [filter, setFilter] = useState<FilterMode>("all");
 
   useEffect(() => {
-    setActivity(loadActivity());
-    const handler = () => setActivity(loadActivity());
-    window.addEventListener("exilo-activity-updated", handler);
-    return () => window.removeEventListener("exilo-activity-updated", handler);
+    const refresh = () => setActivity(loadActivity());
+    refresh();
+    window.addEventListener("exilo-activity-updated", refresh);
+    window.addEventListener("exilo-auth-changed", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("exilo-activity-updated", refresh);
+      window.removeEventListener("exilo-auth-changed", refresh);
+      window.removeEventListener("storage", refresh);
+    };
   }, []);
 
   const isTopicDone = (topic: CurriculumModule["topics"][number]) => {
@@ -261,7 +268,17 @@ export default function ProgressPage() {
 
                       <button
                         type="button"
-                        onClick={() => setModuleTopicsComplete(moduleTopicIds, moduleLessonIds, !isDone)}
+                        onClick={() => {
+                          if (!getActiveUserId()) {
+                            window.dispatchEvent(
+                              new CustomEvent("exilo-require-auth", {
+                                detail: { redirectTo: "/progress" }
+                              })
+                            );
+                            return;
+                          }
+                          setModuleTopicsComplete(moduleTopicIds, moduleLessonIds, !isDone);
+                        }}
                         title={isDone ? "Unmark module" : "Mark module complete"}
                         aria-label={isDone ? `Unmark ${mod.title}` : `Mark ${mod.title} complete`}
                         className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors duration-150 active:scale-[0.97] ${

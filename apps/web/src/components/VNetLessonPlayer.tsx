@@ -25,6 +25,7 @@ import { PDF_DIAGRAM_NODE_DOCS } from "@/lib/diagram-node-docs-pdf";
 
 const ALL_NODE_DOCS = { ...DIAGRAM_NODE_DOCS, ...PDF_DIAGRAM_NODE_DOCS };
 import { loadActivity, markLessonComplete, recordLessonStep } from "@/lib/storage";
+import { saveLessonProgressOnServer } from "@/lib/api";
 
 const SPEEDS = [
   { label: "0.75×", ms: 5200 },
@@ -129,6 +130,11 @@ export function VNetLessonPlayer({ lesson }: { lesson: LessonDefinition }) {
         ? Math.round((correctCount / lesson.knowledgeCheck.length) * 100)
         : 100;
     markLessonComplete(lesson.id, pct);
+    void saveLessonProgressOnServer(lesson.id, {
+      currentStep: stepIndex,
+      completed: true,
+      score: pct
+    });
     setCompleted(true);
   };
 

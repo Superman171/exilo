@@ -13,10 +13,16 @@ export default function DashboardPage() {
   const [activity, setActivity] = useState<UserActivityState>(DEFAULT_ACTIVITY);
 
   useEffect(() => {
-    setActivity(loadActivity());
-    const handler = () => setActivity(loadActivity());
-    window.addEventListener("exilo-activity-updated", handler);
-    return () => window.removeEventListener("exilo-activity-updated", handler);
+    const refresh = () => setActivity(loadActivity());
+    refresh();
+    window.addEventListener("exilo-activity-updated", refresh);
+    window.addEventListener("exilo-auth-changed", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("exilo-activity-updated", refresh);
+      window.removeEventListener("exilo-auth-changed", refresh);
+      window.removeEventListener("storage", refresh);
+    };
   }, []);
 
   const completedLessonsCount = Object.keys(activity.completedLessons).length;
@@ -257,7 +263,8 @@ export default function DashboardPage() {
                 <h2 className="text-base font-medium text-fg">Recorded activity</h2>
                 {hasActivity && (
                   <span className="font-mono text-xs tabular-nums text-fg-subtle">
-                    {completedLessonsCount + completedLabsEntries.length} items
+                    {completedLessonsCount + completedLabsEntries.length}{" "}
+                    {completedLessonsCount + completedLabsEntries.length === 1 ? "item" : "items"}
                   </span>
                 )}
               </div>

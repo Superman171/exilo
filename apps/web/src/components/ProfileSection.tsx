@@ -12,14 +12,24 @@ export function ProfileSection() {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
-    setActivity(loadActivity());
-    const cached = loadCachedAuthUser();
-    if (cached) setAuthUser(cached);
-    void fetchCurrentUser().then((u) => setAuthUser(u));
+    const refresh = () => {
+      setActivity(loadActivity());
+      setAuthUser(loadCachedAuthUser());
+    };
+    refresh();
+    void fetchCurrentUser().then((u) => {
+      setAuthUser(u);
+      setActivity(loadActivity(u?.id ?? null));
+    });
 
-    const onActivityUpdated = () => setActivity(loadActivity());
-    window.addEventListener("exilo-activity-updated", onActivityUpdated);
-    return () => window.removeEventListener("exilo-activity-updated", onActivityUpdated);
+    window.addEventListener("exilo-activity-updated", refresh);
+    window.addEventListener("exilo-auth-changed", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("exilo-activity-updated", refresh);
+      window.removeEventListener("exilo-auth-changed", refresh);
+      window.removeEventListener("storage", refresh);
+    };
   }, []);
 
   const displayName =

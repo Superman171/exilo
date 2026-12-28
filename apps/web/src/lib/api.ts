@@ -262,6 +262,48 @@ export async function logoutAccount(): Promise<void> {
   }
 }
 
+export interface ServerProgressResponse {
+  lessonProgress: Array<{
+    currentStep: number;
+    completed: boolean;
+    score: number | null;
+    completedAt: string | null;
+    updatedAt: string;
+    lesson: { slug: string; title: string };
+  }>;
+  labAttempts: Array<{
+    mode: string;
+    score: number;
+    maxScore: number;
+    passed: boolean;
+    hintsUsed: number;
+    submittedAt: string;
+    lab: { slug: string; title: string; moduleSlug: string };
+  }>;
+}
+
+export async function fetchServerProgress(): Promise<ServerProgressResponse | null> {
+  try {
+    return await apiFetch<ServerProgressResponse>("/api/progress", { method: "GET" });
+  } catch {
+    return null;
+  }
+}
+
+export async function saveLessonProgressOnServer(
+  lessonId: string,
+  payload: { currentStep: number; completed: boolean; score?: number }
+): Promise<void> {
+  try {
+    await apiFetch(`/api/lessons/${encodeURIComponent(lessonId)}/progress`, {
+      method: "PUT",
+      body: JSON.stringify(payload)
+    });
+  } catch {
+    // Ignore when unauthenticated or lesson slug not seeded
+  }
+}
+
 export async function evaluateLabOnServer(params: {
   labId: string;
   state: SimulationState;
