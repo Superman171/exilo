@@ -804,7 +804,7 @@ const evaluateLabSchema = z.object({
   sessionId: z.string().optional()
 });
 
-app.post("/api/labs/:labId/evaluate", async (req, res, next) => {
+app.post("/api/labs/:labId/evaluate", requireAuth, async (req, res, next) => {
   try {
     const labSlug = String(req.params.labId);
     const lab = LABS.find((l) => l.id === labSlug);
@@ -822,57 +822,56 @@ app.post("/api/labs/:labId/evaluate", async (req, res, next) => {
     const candidateState = parsed.data.state as unknown as SimulationState;
     const result = evaluateLab(candidateState, lab);
 
+    const labDef = await prisma.labDefinition.findUnique({ where: { slug: lab.id } });
     let attemptId: string | undefined;
-    if (req.user) {
-      const labDef = await prisma.labDefinition.findUnique({ where: { slug: lab.id } });
-      if (labDef) {
-        let validSessionId: string | null = null;
-        if (parsed.data.sessionId) {
-          const owned = await prisma.simulationSession.findFirst({
-            where: { id: parsed.data.sessionId, userId: req.user.id },
-            select: { id: true }
-          });
-          if (owned) validSessionId = owned.id;
-        }
 
-        const attempt = await prisma.labAttempt.create({
-          data: {
-            userId: req.user.id,
-            labId: labDef.id,
-            sessionId: validSessionId,
-            mode: parsed.data.mode,
-            score: result.score,
-            maxScore: result.maxScore,
-            passed: result.passed,
-            resultsJson: toJsonValue(result),
-            hintsUsed: parsed.data.hintsUsed,
-            durationSeconds: parsed.data.durationSeconds
-          }
+    if (labDef) {
+      let validSessionId: string | null = null;
+      if (parsed.data.sessionId) {
+        const owned = await prisma.simulationSession.findFirst({
+          where: { id: parsed.data.sessionId, userId: req.user!.id },
+          select: { id: true }
         });
-        attemptId = attempt.id;
+        if (owned) validSessionId = owned.id;
+      }
 
-        if (result.passed) {
-          for (const skill of lab.skills) {
-            await prisma.skillEvidence.upsert({
-              where: {
-                userId_sourceType_sourceId_skillSlug: {
-                  userId: req.user.id,
-                  sourceType: "LAB",
-                  sourceId: lab.id,
-                  skillSlug: skill
-                }
-              },
-              update: { score: result.score, earnedAt: new Date() },
-              create: {
-                userId: req.user.id,
-                domain: lab.moduleSlug,
-                skillSlug: skill,
+      const attempt = await prisma.labAttempt.create({
+        data: {
+          userId: req.user!.id,
+          labId: labDef.id,
+          sessionId: validSessionId,
+          mode: parsed.data.mode,
+          score: result.score,
+          maxScore: result.maxScore,
+          passed: result.passed,
+          resultsJson: toJsonValue(result),
+          hintsUsed: parsed.data.hintsUsed,
+          durationSeconds: parsed.data.durationSeconds
+        }
+      });
+      attemptId = attempt.id;
+
+      if (result.passed) {
+        for (const skill of lab.skills) {
+          await prisma.skillEvidence.upsert({
+            where: {
+              userId_sourceType_sourceId_skillSlug: {
+                userId: req.user!.id,
                 sourceType: "LAB",
                 sourceId: lab.id,
-                score: result.score
+                skillSlug: skill
               }
-            });
-          }
+            },
+            update: { score: result.score, earnedAt: new Date() },
+            create: {
+              userId: req.user!.id,
+              domain: lab.moduleSlug,
+              skillSlug: skill,
+              sourceType: "LAB",
+              sourceId: lab.id,
+              score: result.score
+            }
+          });
         }
       }
     }

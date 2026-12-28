@@ -1,17 +1,54 @@
 "use client";
 
-import { LABS, type LabMode } from "@exilo/shared";
-import {
-  evaluateLab,
-  type LabEvaluationResult,
-  type SimulationState
-} from "@exilo/simulation-engine";
+import type { LabMode } from "@exilo/shared";
+import type { LabEvaluationResult, SimulationState } from "@exilo/simulation-engine";
 
 // Always call same-origin /api/* (proxied by Next.js rewrites to exilo-api)
+// so auth cookies are 100% first-party across all browsers and tabs.
 export const API_BASE = "";
 
+export const AUTH_CACHE_KEY = "exilo.auth.user.v1";
+
+export function loadCachedAuthUser(): AuthUser | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(AUTH_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AuthUser;
+    if (parsed && typeof parsed.id === "string" && typeof parsed.username === "string") {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCachedAuthUser(user: AuthUser | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (user) {
+      window.localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify(user));
+    } else {
+      window.localStorage.removeItem(AUTH_CACHE_KEY);
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  username: string;
+  displayName: string;
+  role: string;
+  headline?: string;
+  createdAt: string;
+}
+
 export interface ServerLabEvaluation extends LabEvaluationResult {
-  evaluatedBy?: "server" | "local";
+  evaluatedBy?: "server";
   attemptId?: string;
 }
 
@@ -25,9 +62,98 @@ export interface MentorHintResponse {
   remainingFailures?: number;
 }
 
+export async function requestMentorHint(params: {
+  labId?: string;
+  lessonId?: string;
+  state?: SimulationState;
+  hintLevel: 1 | 2 | 3;
+  question?: string;
+}): Promise<MentorHintResponse> {
+  return await apiFetch<MentorHintResponse>("/api/mentor/hint", {
+    method: "POST",
+    body: JSON.stringify(params)
+  });
+}
+
+export interface AccountLessonNote {
+  lessonSlug: string;
+  content: string;
+  updatedAt: string | null;
+}
+
+export async function fetchLessonNote(lessonSlug: string): Promise<AccountLessonNote> {
+  return await apiFetch<AccountLessonNote>(`/api/notes/${encodeURIComponent(lessonSlug)}`, {
+    method: "GET"
+  });
+}
+
+export async function saveLessonNote(lessonSlug: string, content: string): Promise<AccountLessonNote> {
+  return await apiFetch<AccountLessonNote>(`/api/notes/${encodeURIComponent(lessonSlug)}`, {
+    method: "PUT",
+    body: JSON.stringify({ content })
+  });
+}
+
+export interface ServerWorkspaceSimulation {
+  id: string;
+  workspaceKey: string;
+  state: SimulationState;
+  updatedAt: string;
+}
+
+export async function fetchWorkspaceSimulation(params: {
+  workspaceKey: string;
+  presetId: string;
+  labSlug?: string;
+}): Promise<ServerWorkspaceSimulation> {
+  const qs = new URLSearchParams({ presetId: params.presetId });
+  if (params.labSlug) qs.set("labSlug", params.labSlug);
+  return await apiFetch<ServerWorkspaceSimulation>(
+    `/api/simulations/workspace/${encodeURIComponent(params.workspaceKey)}?${qs.toString()}`,
+    { method: "GET" }
+  );
+}
+
+export async function saveWorkspaceSimulation(params: {
+  workspaceKey: string;
+  state: SimulationState;
+  presetId?: string;
+  labSlug?: string;
+}): Promise<{ id: string; workspaceKey: string; updatedAt: string }> {
+  return await apiFetch<{ id: string; workspaceKey: string; updatedAt: string }>(
+    `/api/simulations/workspace/${encodeURIComponent(params.workspaceKey)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify({
+        state: params.state,
+        presetId: params.presetId,
+        labSlug: params.labSlug
+      })
+    }
+  );
+}
+
+export async function resetWorkspaceSimulation(params: {
+  workspaceKey: string;
+  presetId: string;
+  labSlug?: string;
+}): Promise<ServerWorkspaceSimulation> {
+  return await apiFetch<ServerWorkspaceSimulation>(
+    `/api/simulations/workspace/${encodeURIComponent(params.workspaceKey)}/reset`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        presetId: params.presetId,
+        labSlug: params.labSlug
+      })
+    }
+  );
+}
+
 async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...(init.headers ?? {})
@@ -51,17 +177,89 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
-export async function requestMentorHint(params: {
-  labId?: string;
-  lessonId?: string;
-  state?: SimulationState;
-  hintLevel: 1 | 2 | 3;
-  question?: string;
-}): Promise<MentorHintResponse> {
-  return await apiFetch<MentorHintResponse>("/api/mentor/hint", {
-    method: "POST",
-    body: JSON.stringify(params)
+export async function fetchCurrentUser(): Promise<AuthUser | null> {
+  try {
+    const signal =
+      typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+        ? AbortSignal.timeout(8000)
+        : undefined;
+    const data = await apiFetch<{ user: AuthUser | null }>("/api/auth/me", {
+      method: "GET",
+      signal
+    });
+    const confirmedUser = data.user ?? null;
+    saveCachedAuthUser(confirmedUser);
+    return confirmedUser;
+  } catch {
+    // Keep cached user on transient network/cold-start failure instead of flashing "Sign in"
+    return loadCachedAuthUser();
+  }
+}
+
+export async function updateUserProfile(payload: {
+  displayName: string;
+  username: string;
+  headline?: string;
+}): Promise<AuthUser> {
+  const data = await apiFetch<{ user: AuthUser }>("/api/auth/profile", {
+    method: "PUT",
+    body: JSON.stringify(payload)
   });
+  saveCachedAuthUser(data.user);
+  return data.user;
+}
+
+export async function loginWithEmail(email: string, password: string): Promise<AuthUser> {
+  const data = await apiFetch<{ user: AuthUser }>("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password })
+  });
+  saveCachedAuthUser(data.user);
+  return data.user;
+}
+
+export interface RegisterResponse {
+  requiresVerification: boolean;
+  email: string;
+  emailSent: boolean;
+  devCode?: string;
+}
+
+export async function registerAccount(payload: {
+  email: string;
+  username: string;
+  password: string;
+  displayName: string;
+}): Promise<RegisterResponse> {
+  return await apiFetch<RegisterResponse>("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function verifyEmailCode(email: string, code: string): Promise<{ ok: boolean; verified: boolean; email: string }> {
+  return await apiFetch<{ ok: boolean; verified: boolean; email: string }>("/api/auth/verify-email", {
+    method: "POST",
+    body: JSON.stringify({ email, code })
+  });
+}
+
+export async function resendVerificationCode(email: string): Promise<{ ok: boolean; email: string; emailSent: boolean; devCode?: string }> {
+  return await apiFetch<{ ok: boolean; email: string; emailSent: boolean; devCode?: string }>(
+    "/api/auth/resend-verification",
+    {
+      method: "POST",
+      body: JSON.stringify({ email })
+    }
+  );
+}
+
+export async function logoutAccount(): Promise<void> {
+  try {
+    await apiFetch<{ ok: boolean }>("/api/auth/logout", { method: "POST" });
+  } finally {
+    saveCachedAuthUser(null);
+  }
 }
 
 export async function evaluateLabOnServer(params: {
@@ -72,20 +270,27 @@ export async function evaluateLabOnServer(params: {
   durationSeconds?: number;
 }): Promise<ServerLabEvaluation> {
   try {
-    return await apiFetch<ServerLabEvaluation>("/api/validate", {
+    return await apiFetch<ServerLabEvaluation>(`/api/labs/${encodeURIComponent(params.labId)}/evaluate`, {
       method: "POST",
       body: JSON.stringify({
-        labId: params.labId,
-        state: params.state
+        state: params.state,
+        mode: params.mode,
+        hintsUsed: params.hintsUsed,
+        durationSeconds: params.durationSeconds ?? 0
       })
     });
-  } catch {
-    // Fallback to deterministic local evaluation if the API server is unreachable
-    const lab = LABS.find((l) => l.id === params.labId);
-    if (!lab) {
-      throw new Error(`Lab "${params.labId}" not found`);
+  } catch (err) {
+    const status = (err as { status?: number }).status;
+    if (status === 401) {
+      // Guest users still receive deterministic server-side evaluation via /api/validate
+      return await apiFetch<ServerLabEvaluation>("/api/validate", {
+        method: "POST",
+        body: JSON.stringify({
+          labId: params.labId,
+          state: params.state
+        })
+      });
     }
-    const localResult = evaluateLab(params.state, lab);
-    return { ...localResult, evaluatedBy: "local" };
+    throw err;
   }
 }

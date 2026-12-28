@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AZ104_COURSE } from "@exilo/shared";
 import { ArrowRight, BookOpen, ExternalLink, FlaskConical } from "lucide-react";
 import { LinkedInShareButton } from "@/components/LinkedInShareModal";
+import { AuthGateLink } from "@/components/AuthGateLink";
 
 export default function Az104CoursePage() {
   return (
@@ -67,12 +68,12 @@ export default function Az104CoursePage() {
                     highlights: mod.topics.map((t) => t.title)
                   }}
                 />
-                <Link
+                <AuthGateLink
                   href={`/courses/az-104/${mod.slug}`}
                   className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-accent hover:underline"
                 >
                   Open module <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
+                </AuthGateLink>
               </div>
             </div>
 
@@ -88,16 +89,16 @@ export default function Az104CoursePage() {
                   </div>
                   <div className="flex shrink-0 gap-1.5">
                     {topic.lessonId && (
-                      <Link
+                      <AuthGateLink
                         href={`/learn/${topic.lessonId}`}
                         className="rounded border border-border bg-bg-elevated p-1 text-accent hover:border-accent"
                         title="Open interactive lesson"
                       >
                         <BookOpen className="h-3.5 w-3.5" />
-                      </Link>
+                      </AuthGateLink>
                     )}
                     {topic.labId && (
-                      <Link
+                      <AuthGateLink
                         href={
                           topic.labId.startsWith("fix-")
                             ? `/challenges/${topic.labId}`
@@ -107,7 +108,7 @@ export default function Az104CoursePage() {
                         title="Open practical lab"
                       >
                         <FlaskConical className="h-3.5 w-3.5" />
-                      </Link>
+                      </AuthGateLink>
                     )}
                   </div>
                 </div>

@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { LABS } from "@exilo/shared";
 import { ArrowRight, Clock, FlaskConical } from "lucide-react";
+import { AuthGateLink } from "@/components/AuthGateLink";
 
 export default function LabsPage() {
   const guidedLabs = LABS.filter((l) => l.defaultMode !== "break-fix");
@@ -41,12 +41,12 @@ export default function LabsPage() {
               ))}
             </div>
             <div className="mt-6 pt-4 border-t border-border">
-              <Link
+              <AuthGateLink
                 href={`/labs/${lab.id}`}
                 className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover"
               >
                 Launch simulator <ArrowRight className="h-4 w-4" />
-              </Link>
+              </AuthGateLink>
             </div>
           </div>
         ))}
