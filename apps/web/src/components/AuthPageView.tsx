@@ -25,6 +25,7 @@ export function AuthPageView({ mode }: AuthPageViewProps) {
   const searchParams = useSearchParams();
   const nextPath = getSafeNext(searchParams.get("next"));
   const verifiedParam = searchParams.get("verified") === "1";
+  const resetParam = searchParams.get("reset") === "1";
   const prefillEmail = searchParams.get("email") ?? "";
 
   const [email, setEmail] = useState(prefillEmail);
@@ -33,12 +34,20 @@ export function AuthPageView({ mode }: AuthPageViewProps) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [invalidCredentials, setInvalidCredentials] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const isRegister = mode === "register";
   const nextQuery = searchParams.get("next") ? `?next=${encodeURIComponent(nextPath)}` : "";
   const switchHref = isRegister ? `/login${nextQuery}` : `/register${nextQuery}`;
+
+  const forgotPasswordQs = new URLSearchParams();
+  if (email.trim()) forgotPasswordQs.set("email", email.trim());
+  if (searchParams.get("next")) forgotPasswordQs.set("next", nextPath);
+  const forgotPasswordHref = forgotPasswordQs.toString()
+    ? `/forgot-password?${forgotPasswordQs.toString()}`
+    : "/forgot-password";
 
   const handleModeChange = (nextMode: string) => {
     if (nextMode === mode) return;
@@ -48,6 +57,7 @@ export function AuthPageView({ mode }: AuthPageViewProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setInvalidCredentials(false);
     setUnverifiedEmail(null);
     setSubmitting(true);
     try {
@@ -83,9 +93,15 @@ export function AuthPageView({ mode }: AuthPageViewProps) {
       router.push(nextPath);
       router.refresh();
     } catch (err) {
-      const apiErr = err as Error & { data?: { requiresVerification?: boolean; email?: string } };
+      const apiErr = err as Error & {
+        status?: number;
+        data?: { requiresVerification?: boolean; email?: string; code?: string };
+      };
       if (apiErr.data?.requiresVerification) {
         setUnverifiedEmail(apiErr.data.email || email.trim());
+      }
+      if (apiErr.status === 401 || apiErr.data?.code === "INVALID_CREDENTIALS") {
+        setInvalidCredentials(true);
       }
       setError(err instanceof Error ? err.message : "Authentication failed");
     } finally {
@@ -192,8 +208,18 @@ export function AuthPageView({ mode }: AuthPageViewProps) {
               </div>
             )}
 
-            {error && (
+            {!isRegister && resetParam && (
               <div className="mt-4">
+                <Banner
+                  status="success"
+                  title="Password updated"
+                  description="Sign in with your new password."
+                />
+              </div>
+            )}
+
+            {error && (
+              <div className="mt-4" role="alert">
                 <Banner
                   status="error"
                   title={error}
@@ -204,6 +230,13 @@ export function AuthPageView({ mode }: AuthPageViewProps) {
                         size="sm"
                         label="Verify email"
                         href={`/verify-email?email=${encodeURIComponent(unverifiedEmail)}`}
+                      />
+                    ) : invalidCredentials && !isRegister ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        label="Reset password"
+                        href={forgotPasswordHref}
                       />
                     ) : undefined
                   }
@@ -219,7 +252,14 @@ export function AuthPageView({ mode }: AuthPageViewProps) {
                 autoComplete="email"
                 placeholder="you@example.com"
                 value={email}
-                onChange={(val) => setEmail(val)}
+                onChange={(val) => {
+                  setEmail(val);
+                  if (error) {
+                    setError(null);
+                    setInvalidCredentials(false);
+                  }
+                }}
+                status={invalidCredentials ? { type: "error" } : undefined}
                 width="100%"
               />
 
@@ -231,7 +271,10 @@ export function AuthPageView({ mode }: AuthPageViewProps) {
                     isRequired
                     placeholder="engineer-handle"
                     value={username}
-                    onChange={(val) => setUsername(val.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32))}
+                    onChange={(val) => {
+                      setUsername(val.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32));
+                      if (error) setError(null);
+                    }}
                     autoCapitalize="none"
                     hasAutoCorrect={false}
                     hasSpellCheck={false}
@@ -243,29 +286,53 @@ export function AuthPageView({ mode }: AuthPageViewProps) {
                     isRequired
                     placeholder="Your name"
                     value={displayName}
-                    onChange={(val) => setDisplayName(val.slice(0, 80))}
+                    onChange={(val) => {
+                      setDisplayName(val.slice(0, 80));
+                      if (error) setError(null);
+                    }}
                     width="100%"
                   />
                 </div>
               )}
 
-              <div>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium text-fg">Password</span>
+                  {!isRegister && (
+                    <Link
+                      href={forgotPasswordHref}
+                      className="text-xs font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
+                    >
+                      Forgot password?
+                    </Link>
+                  )}
+                </div>
+
                 <div className="relative">
                   <TextInput
                     label="Password"
+                    isLabelHidden
                     type={showPassword ? "text" : "password"}
                     isRequired
                     autoComplete={isRegister ? "new-password" : "current-password"}
                     placeholder={isRegister ? "At least 8 characters" : "Enter your password"}
                     value={password}
-                    onChange={(val) => setPassword(val)}
+                    onChange={(val) => {
+                      setPassword(val);
+                      if (error) {
+                        setError(null);
+                        setInvalidCredentials(false);
+                      }
+                    }}
+                    status={invalidCredentials ? { type: "error" } : undefined}
                     width="100%"
+                    controlClassName="pr-10"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-2.5 top-[30px] flex h-7 w-7 items-center justify-center rounded-md text-fg-subtle transition-colors duration-150 hover:bg-bg-subtle hover:text-fg"
+                    className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-fg-subtle transition-colors duration-150 hover:bg-bg-subtle hover:text-fg"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" strokeWidth={1.5} />

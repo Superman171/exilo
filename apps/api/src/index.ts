@@ -25,7 +25,7 @@ import {
   verifyHashedCode,
   verifyPassword
 } from "./auth.js";
-import { sendVerificationEmail } from "./mailer.js";
+import { sendPasswordResetEmail, sendVerificationEmail } from "./mailer.js";
 import { getMentorProvider, type MentorHintLevel } from "./mentor.js";
 
 const app = express();
@@ -161,9 +161,85 @@ const resendVerificationSchema = z.object({
   email: z.string().trim().email().max(255)
 });
 
+const forgotPasswordSchema = z.object({
+  email: z.string().trim().email().max(255)
+});
+
+const resetPasswordSchema = z.object({
+  email: z.string().trim().email().max(255),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Reset code must be 6 digits"),
+  newPassword: z.string().min(8, "Password must be at least 8 characters").max(128)
+});
+
 const VERIFICATION_CODE_TTL_MS = 10 * 60 * 1000;
 const VERIFICATION_RESEND_COOLDOWN_MS = 30 * 1000;
 const MAX_VERIFICATION_ATTEMPTS = 5;
+
+let passwordResetTableReady = false;
+
+async function ensurePasswordResetTable(): Promise<void> {
+  if (passwordResetTableReady) return;
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "PasswordResetCode" (
+      "id" TEXT NOT NULL,
+      "userId" TEXT NOT NULL,
+      "codeHash" TEXT NOT NULL,
+      "expiresAt" TIMESTAMP(3) NOT NULL,
+      "attempts" INTEGER NOT NULL DEFAULT 0,
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT "PasswordResetCode_pkey" PRIMARY KEY ("id"),
+      CONSTRAINT "PasswordResetCode_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE
+    );
+  `);
+  await prisma.$executeRawUnsafe(
+    `CREATE INDEX IF NOT EXISTS "PasswordResetCode_userId_idx" ON "PasswordResetCode"("userId");`
+  );
+  await prisma.$executeRawUnsafe(
+    `CREATE INDEX IF NOT EXISTS "PasswordResetCode_expiresAt_idx" ON "PasswordResetCode"("expiresAt");`
+  );
+  passwordResetTableReady = true;
+}
+
+async function issueAndSendPasswordResetCode(user: {
+  id: string;
+  email: string;
+  displayName: string;
+}): Promise<{ delivered: boolean; provider: "smtp" | "resend" | "console"; devCode?: string }> {
+  await ensurePasswordResetTable();
+  const code = generateVerificationCode();
+  const expiresAt = new Date(Date.now() + VERIFICATION_CODE_TTL_MS);
+
+  await prisma.$transaction([
+    prisma.passwordResetCode.deleteMany({ where: { userId: user.id } }),
+    prisma.passwordResetCode.create({
+      data: {
+        userId: user.id,
+        codeHash: hashSessionToken(code),
+        expiresAt
+      }
+    })
+  ]);
+
+  const mailResult = await sendPasswordResetEmail({
+    to: user.email,
+    displayName: user.displayName,
+    code
+  });
+
+  const allowDevPreview =
+    !mailResult.delivered &&
+    mailResult.provider === "console" &&
+    process.env.NODE_ENV !== "production";
+
+  return {
+    delivered: mailResult.delivered,
+    provider: mailResult.provider,
+    ...(allowDevPreview ? { devCode: code } : {})
+  };
+}
 
 async function issueAndSendVerificationCode(user: {
   id: string;
@@ -353,14 +429,20 @@ app.post("/api/auth/login", async (req, res, next) => {
   try {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: "Invalid login credentials" });
+      res.status(400).json({
+        error: "Enter a valid email address and password.",
+        code: "INVALID_INPUT"
+      });
       return;
     }
 
     const email = parsed.data.email.toLowerCase();
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user || !verifyPassword(parsed.data.password, user.passwordHash)) {
-      res.status(401).json({ error: "Invalid email or password" });
+      res.status(401).json({
+        error: "Incorrect email or password. Check your credentials or reset your password.",
+        code: "INVALID_CREDENTIALS"
+      });
       return;
     }
 
@@ -368,7 +450,8 @@ app.post("/api/auth/login", async (req, res, next) => {
       res.status(403).json({
         error: "Please verify your email address before signing in.",
         requiresVerification: true,
-        email: user.email
+        email: user.email,
+        code: "EMAIL_UNVERIFIED"
       });
       return;
     }
@@ -376,6 +459,117 @@ app.post("/api/auth/login", async (req, res, next) => {
     const { token } = await createDbSession(user.id);
     setSessionCookie(res, token);
     res.json({ user: toSafeUser(user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post("/api/auth/forgot-password", async (req, res, next) => {
+  try {
+    const parsed = forgotPasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Enter a valid email address." });
+      return;
+    }
+
+    await ensurePasswordResetTable();
+    const email = parsed.data.email.toLowerCase();
+    const user = await prisma.user.findUnique({ where: { email } });
+
+    // Return a consistent 200 response when no account matches to prevent email enumeration
+    if (!user) {
+      res.json({ ok: true, email, emailSent: true });
+      return;
+    }
+
+    const latest = await prisma.passwordResetCode.findFirst({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" }
+    });
+    if (latest && Date.now() - latest.createdAt.getTime() < VERIFICATION_RESEND_COOLDOWN_MS) {
+      res.status(429).json({ error: "Please wait 30 seconds before requesting another reset code." });
+      return;
+    }
+
+    const delivery = await issueAndSendPasswordResetCode(user);
+    res.json({
+      ok: true,
+      email: user.email,
+      emailSent: delivery.delivered,
+      ...(delivery.devCode ? { devCode: delivery.devCode } : {})
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post("/api/auth/reset-password", async (req, res, next) => {
+  try {
+    const parsed = resetPasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0]?.message;
+      res.status(400).json({
+        error: firstIssue || "Enter a valid email, 6-digit code, and new password (at least 8 characters)."
+      });
+      return;
+    }
+
+    await ensurePasswordResetTable();
+    const email = parsed.data.email.toLowerCase();
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      res.status(400).json({ error: "Invalid or expired reset code." });
+      return;
+    }
+
+    const record = await prisma.passwordResetCode.findFirst({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" }
+    });
+
+    if (!record || record.expiresAt.getTime() < Date.now()) {
+      res.status(400).json({ error: "Reset code has expired. Request a new code." });
+      return;
+    }
+
+    if (record.attempts >= MAX_VERIFICATION_ATTEMPTS) {
+      res.status(429).json({ error: "Too many incorrect attempts. Please request a new reset code." });
+      return;
+    }
+
+    if (!verifyHashedCode(parsed.data.code, record.codeHash)) {
+      const nextAttempts = record.attempts + 1;
+      await prisma.passwordResetCode.update({
+        where: { id: record.id },
+        data: { attempts: nextAttempts }
+      });
+      const remaining = Math.max(0, MAX_VERIFICATION_ATTEMPTS - nextAttempts);
+      res.status(400).json({
+        error:
+          remaining > 0
+            ? `Incorrect reset code. ${remaining} ${remaining === 1 ? "attempt" : "attempts"} remaining.`
+            : "Too many incorrect attempts. Please request a new reset code."
+      });
+      return;
+    }
+
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: user.id },
+        data: {
+          passwordHash: hashPassword(parsed.data.newPassword),
+          emailVerifiedAt: user.emailVerifiedAt ?? new Date()
+        }
+      }),
+      prisma.passwordResetCode.deleteMany({
+        where: { userId: user.id }
+      }),
+      prisma.session.deleteMany({
+        where: { userId: user.id }
+      })
+    ]);
+
+    res.json({ ok: true, reset: true, email: user.email });
   } catch (err) {
     next(err);
   }
@@ -1141,9 +1335,28 @@ app.get("/api/portfolio/:username", async (req, res, next) => {
 // Error Handler (JSON only, no stack trace leaks)
 // ---------------------------------------------------------------------------
 
+function isDatabaseConnectivityError(err: Error & { code?: string; name?: string }): boolean {
+  const code = err.code ?? "";
+  const name = err.name ?? "";
+  const msg = err.message ?? "";
+  if (
+    name === "PrismaClientInitializationError" ||
+    code === "P1000" ||
+    code === "P1001" ||
+    code === "P1002" ||
+    code === "P1008" ||
+    code === "P1017"
+  ) {
+    return true;
+  }
+  return /ENOTFOUND|ECONNREFUSED|ETIMEDOUT|tenant\/user.*not found|can't reach database server|connection.*closed/i.test(
+    msg
+  );
+}
+
 app.use(
   (
-    err: Error & { status?: number; type?: string },
+    err: Error & { status?: number; type?: string; code?: string },
     _req: express.Request,
     res: express.Response,
     _next: express.NextFunction
@@ -1152,9 +1365,17 @@ app.use(
       res.status(400).json({ error: "Malformed JSON request body" });
       return;
     }
+    if (isDatabaseConnectivityError(err)) {
+      console.error("[EXILO API DB Error]", err.code ?? err.name, err.message);
+      res.status(503).json({
+        error: "Authentication service cannot reach the database right now. Please try again shortly.",
+        code: "DATABASE_UNAVAILABLE"
+      });
+      return;
+    }
     const status = typeof err.status === "number" && err.status >= 400 && err.status < 600 ? err.status : 500;
     if (status === 500) {
-      console.error("[EXILO API Error]", err.message);
+      console.error("[EXILO API Error]", err.code ?? err.name, err.message);
     }
     res.status(status).json({ error: status === 500 ? "Internal server error" : err.message });
   }

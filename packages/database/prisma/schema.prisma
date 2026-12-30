@@ -20,6 +20,7 @@ model User {
 
   sessions               Session[]
   emailVerificationCodes EmailVerificationCode[]
+  passwordResetCodes     PasswordResetCode[]
   lessonProgress         LessonProgress[]
   simulationSessions     SimulationSession[]
   labAttempts            LabAttempt[]
@@ -29,6 +30,20 @@ model User {
 }
 
 model EmailVerificationCode {
+  id        String   @id @default(cuid())
+  userId    String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetCode {
   id        String   @id @default(cuid())
   userId    String
   codeHash  String

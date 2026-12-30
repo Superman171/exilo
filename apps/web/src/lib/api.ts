@@ -151,21 +151,35 @@ export async function resetWorkspaceSimulation(params: {
 }
 
 async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(init.headers ?? {})
-    }
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...(init.headers ?? {})
+      }
+    });
+  } catch {
+    const err = new Error("Unable to reach the server right now. Check your connection and try again.") as Error & {
+      status?: number;
+      data?: Record<string, unknown>;
+    };
+    err.status = 0;
+    throw err;
+  }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    const fallbackMessage =
+      res.status === 502 || res.status === 503 || res.status === 504
+        ? "Service is temporarily unavailable. Please try again in a moment."
+        : `Request failed (${res.status})`;
     const message =
       typeof (data as { error?: unknown }).error === "string"
         ? (data as { error: string }).error
-        : `Request failed (${res.status})`;
+        : fallbackMessage;
     const err = new Error(message) as Error & {
       status?: number;
       data?: Record<string, unknown>;
@@ -250,6 +264,32 @@ export async function resendVerificationCode(email: string): Promise<{ ok: boole
     {
       method: "POST",
       body: JSON.stringify({ email })
+    }
+  );
+}
+
+export async function requestPasswordReset(
+  email: string
+): Promise<{ ok: boolean; email: string; emailSent: boolean; devCode?: string }> {
+  return await apiFetch<{ ok: boolean; email: string; emailSent: boolean; devCode?: string }>(
+    "/api/auth/forgot-password",
+    {
+      method: "POST",
+      body: JSON.stringify({ email })
+    }
+  );
+}
+
+export async function resetPasswordWithCode(payload: {
+  email: string;
+  code: string;
+  newPassword: string;
+}): Promise<{ ok: boolean; reset: boolean; email: string }> {
+  return await apiFetch<{ ok: boolean; reset: boolean; email: string }>(
+    "/api/auth/reset-password",
+    {
+      method: "POST",
+      body: JSON.stringify(payload)
     }
   );
 }

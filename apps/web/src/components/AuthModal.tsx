@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
@@ -24,11 +25,17 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [invalidCredentials, setInvalidCredentials] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  const forgotPasswordHref = email.trim()
+    ? `/forgot-password?email=${encodeURIComponent(email.trim())}`
+    : "/forgot-password";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setInvalidCredentials(false);
     setSubmitting(true);
     try {
       if (tab === "login") {
@@ -43,6 +50,10 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
         );
       }
     } catch (err) {
+      const apiErr = err as Error & { status?: number; data?: { code?: string } };
+      if (apiErr.status === 401 || apiErr.data?.code === "INVALID_CREDENTIALS") {
+        setInvalidCredentials(true);
+      }
       setError(err instanceof Error ? err.message : "Authentication failed");
     } finally {
       setSubmitting(false);
@@ -79,13 +90,30 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
                 onChange={(val) => {
                   setTab(val === "register" ? "register" : "login");
                   setError(null);
+                  setInvalidCredentials(false);
                 }}
               >
                 <SegmentedControlItem value="login" label="Sign in" />
                 <SegmentedControlItem value="register" label="Create account" />
               </SegmentedControl>
 
-              {error && <Banner status="error" title={error} />}
+              {error && (
+                <Banner
+                  status="error"
+                  title={error}
+                  endContent={
+                    invalidCredentials && tab === "login" ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        label="Reset password"
+                        href={forgotPasswordHref}
+                        onClick={onClose}
+                      />
+                    ) : undefined
+                  }
+                />
+              )}
 
               <form onSubmit={handleSubmit} className="space-y-3">
                 <TextInput
@@ -94,7 +122,14 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
                   isRequired
                   autoComplete="email"
                   value={email}
-                  onChange={(val) => setEmail(val)}
+                  onChange={(val) => {
+                    setEmail(val);
+                    if (error) {
+                      setError(null);
+                      setInvalidCredentials(false);
+                    }
+                  }}
+                  status={invalidCredentials ? { type: "error" } : undefined}
                   width="100%"
                 />
 
@@ -119,15 +154,37 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
                   </>
                 )}
 
-                <TextInput
-                  label="Password"
-                  type="password"
-                  isRequired
-                  autoComplete={tab === "login" ? "current-password" : "new-password"}
-                  value={password}
-                  onChange={(val) => setPassword(val)}
-                  width="100%"
-                />
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-fg">Password</span>
+                    {tab === "login" && (
+                      <Link
+                        href={forgotPasswordHref}
+                        onClick={onClose}
+                        className="text-xs font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
+                      >
+                        Forgot password?
+                      </Link>
+                    )}
+                  </div>
+                  <TextInput
+                    label="Password"
+                    isLabelHidden
+                    type="password"
+                    isRequired
+                    autoComplete={tab === "login" ? "current-password" : "new-password"}
+                    value={password}
+                    onChange={(val) => {
+                      setPassword(val);
+                      if (error) {
+                        setError(null);
+                        setInvalidCredentials(false);
+                      }
+                    }}
+                    status={invalidCredentials ? { type: "error" } : undefined}
+                    width="100%"
+                  />
+                </div>
 
                 <div className="pt-2">
                   <Button
