@@ -206,17 +206,16 @@ export function SiteFooter() {
   }, []);
 
   return (
-    <footer className="mt-24 border-t border-border bg-[#f4f5f2] text-fg transition-colors dark:border-white/[0.08] dark:bg-[#080a0f] dark:text-[#eef1f6]">
+    <footer className="mt-24 border-t border-border bg-bg-elevated text-fg transition-colors duration-150">
       {/* Top navigation & summary band */}
-      <div className="mx-auto max-w-[1320px] px-[clamp(20px,4vw,56px)] pt-14 sm:pt-16">
+      <div className="mx-auto max-w-[1440px] px-4 pt-14 sm:px-6 sm:pt-16">
         <div className="grid grid-cols-2 gap-8 pb-12 md:grid-cols-[minmax(0,5fr)_repeat(3,minmax(0,2fr))] md:pb-14">
           {/* Brand summary */}
           <div className="col-span-2 md:col-span-1">
-            <p className="max-w-[23em] text-[15px] leading-[1.55] text-fg-muted dark:text-[#838c99]">
-              EXILO — Experience the possible. Deterministic browser-based cloud
-              simulators and interactive labs for practical engineering mastery.
+            <p className="max-w-[26em] text-sm leading-relaxed text-fg-muted">
+              EXILO — Deterministic browser-based cloud simulators and interactive labs for practical AZ-104 engineering mastery.
             </p>
-            <p className="mt-3 font-mono text-[11px] tracking-[0.06em] text-fg-subtle dark:text-[#555e6b]">
+            <p className="mt-3 font-mono text-xs text-fg-subtle">
               Simulated infrastructure only · No real cloud resources deployed
             </p>
           </div>
@@ -224,7 +223,7 @@ export function SiteFooter() {
           {/* 3 Navigation columns */}
           {FOOTER_COLUMNS.map((col) => (
             <div key={col.heading}>
-              <h2 className="mb-4 mt-1 font-mono text-[11px] font-normal tracking-[0.08em] text-fg-subtle dark:text-[#555e6b]">
+              <h2 className="mb-4 mt-1 font-mono text-xs font-medium text-fg-subtle">
                 {col.heading}
               </h2>
               <ul className="space-y-2.5">
@@ -232,7 +231,7 @@ export function SiteFooter() {
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="inline-block py-0.5 text-[15px] text-fg/80 transition-colors duration-200 hover:text-fg hover:underline hover:decoration-border-strong hover:underline-offset-[3px] dark:text-[#b9c2cf] dark:hover:text-[#eef1f6] dark:hover:decoration-white/40"
+                      className="inline-block py-0.5 text-sm text-fg-muted transition-colors duration-150 hover:text-fg hover:underline hover:decoration-border-strong hover:underline-offset-[3px]"
                     >
                       {item.label}
                     </Link>

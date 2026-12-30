@@ -36,10 +36,10 @@ type ResourceNodeData = {
 
 function InfraNode({ data }: NodeProps<Node<ResourceNodeData>>) {
   const accentStyles = {
-    blue: "border-blue-300 bg-blue-50 text-blue-800 shadow-xs dark:border-blue-500/70 dark:bg-blue-950/40 dark:text-blue-200",
-    cyan: "border-cyan-300 bg-cyan-50 text-cyan-800 shadow-xs dark:border-cyan-500/60 dark:bg-slate-900/95 dark:text-cyan-200",
-    amber: "border-amber-300 bg-amber-50 text-amber-800 shadow-xs dark:border-amber-500/60 dark:bg-amber-950/35 dark:text-amber-200",
-    emerald: "border-emerald-300 bg-emerald-50 text-emerald-800 shadow-xs dark:border-emerald-500/60 dark:bg-emerald-950/35 dark:text-emerald-200"
+    blue: "border-blue-300 bg-blue-50 text-blue-800 shadow-sm dark:border-blue-500/70 dark:bg-blue-950/40 dark:text-blue-200 dark:shadow-none",
+    cyan: "border-cyan-300 bg-cyan-50 text-cyan-800 shadow-sm dark:border-cyan-500/60 dark:bg-slate-900/95 dark:text-cyan-200 dark:shadow-none",
+    amber: "border-amber-300 bg-amber-50 text-amber-800 shadow-sm dark:border-amber-500/60 dark:bg-amber-950/35 dark:text-amber-200 dark:shadow-none",
+    emerald: "border-emerald-300 bg-emerald-50 text-emerald-800 shadow-sm dark:border-emerald-500/60 dark:bg-emerald-950/35 dark:text-emerald-200 dark:shadow-none"
   };
 
   const Icon =
@@ -54,7 +54,7 @@ function InfraNode({ data }: NodeProps<Node<ResourceNodeData>>) {
   return (
     <div
       onClick={() => data.onSelect(data.id)}
-      className={`min-w-[210px] cursor-pointer rounded-md border px-3.5 py-2.5 font-mono transition-all ${
+      className={`min-w-[220px] cursor-pointer rounded-lg border px-3.5 py-2.5 font-mono transition-colors duration-150 ${
         accentStyles[data.accent]
       } ${
         data.selected
@@ -68,14 +68,14 @@ function InfraNode({ data }: NodeProps<Node<ResourceNodeData>>) {
         className="!border-white !bg-slate-400 dark:!border-slate-900 dark:!bg-slate-500"
       />
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
-          <Icon className="h-3.5 w-3.5 shrink-0" />
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-900 dark:text-white">
+          <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span className="truncate">{data.label}</span>
         </span>
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
       </div>
-      <div className="mt-1 text-[11px] font-medium opacity-95">{data.sublabel}</div>
-      <div className="mt-1 border-t border-black/10 pt-1 text-[10px] text-slate-600 dark:border-white/10 dark:text-slate-400">
+      <div className="mt-1 text-xs font-medium tabular-nums opacity-95">{data.sublabel}</div>
+      <div className="mt-1 border-t border-black/10 pt-1 text-xs tabular-nums text-slate-600 dark:border-white/10 dark:text-slate-400">
         {data.meta}
       </div>
       <Handle
@@ -110,7 +110,7 @@ export function TopologyCanvas({
 
     let nextVnetLeft = 300;
     const yOffset = 30;
-    const NODE_STEP = 250;
+    const NODE_STEP = 260;
     const VNET_GAP = 80;
 
     vnets.forEach((vnet) => {
@@ -120,7 +120,6 @@ export function TopologyCanvas({
         vnetSubs.map((s) => s.properties.addressPrefix)
       );
 
-      // Compute width of each subnet subtree based on its attached VM count
       const subnetWidths = vnetSubs.map((sub) => {
         const vmCount = vms.filter((vm) => {
           const nic = nics.find((n) => n.id === vm.properties.nicId);
@@ -184,8 +183,8 @@ export function TopologyCanvas({
             source: sub.properties.nsgId,
             target: sub.id,
             label: "filters",
-            labelStyle: { fill: "#fbbf24", fontSize: 10, fontFamily: "monospace" },
-            labelBgStyle: { fill: "#0b0e14", fillOpacity: 0.9 },
+            labelStyle: { fill: "var(--warning)", fontSize: 12, fontFamily: "var(--font-mono), monospace" },
+            labelBgStyle: { fill: "var(--canvas-surface)", fillOpacity: 0.95 },
             style: { stroke: "#f59e0b", strokeWidth: 1.5, strokeDasharray: "4 3" },
             animated: true
           });
@@ -226,17 +225,16 @@ export function TopologyCanvas({
       nextVnetLeft += totalVnetWidth + VNET_GAP;
     });
 
-    // Place NSGs on the left column
     nsgs.forEach((nsg, ni) => {
       builtNodes.push({
         id: nsg.id,
         type: "infra",
-        position: { x: 20, y: 120 + ni * 135 },
+        position: { x: 20, y: 120 + ni * 140 },
         data: {
           id: nsg.id,
           label: nsg.name,
-          sublabel: `${nsg.properties.rules.length} custom rule(s)`,
-          meta: `NSG · ${nsg.properties.associatedSubnetIds.length} subnet(s)`,
+          sublabel: `${nsg.properties.rules.length} custom ${nsg.properties.rules.length === 1 ? "rule" : "rules"}`,
+          meta: `NSG · ${nsg.properties.associatedSubnetIds.length} ${nsg.properties.associatedSubnetIds.length === 1 ? "subnet" : "subnets"}`,
           selected: selectedId === nsg.id,
           accent: "amber",
           onSelect
@@ -250,10 +248,10 @@ export function TopologyCanvas({
   if (nodes.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center bg-canvas px-6 text-center">
-        <Network className="mb-3 h-8 w-8 text-slate-600" />
+        <Network className="mb-3 h-8 w-8 text-slate-500" strokeWidth={1.5} />
         <p className="font-mono text-xs text-slate-300">Empty topology canvas</p>
-        <p className="mt-1 max-w-xs text-xs text-slate-500">
-          Create a Virtual Network in the left panel or use the simulated Azure CLI below to watch the architecture render live.
+        <p className="mt-1 max-w-xs text-xs text-slate-400">
+          Create a Virtual Network in the left panel or use the simulated Azure CLI below to render the live architecture.
         </p>
       </div>
     );

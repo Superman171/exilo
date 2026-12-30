@@ -205,12 +205,12 @@ export default function DashboardPage() {
                         <div
                           className={
                             isDone
-                              ? "h-full rounded-full bg-success"
+                              ? "h-full w-full origin-left rounded-full bg-success transition-transform duration-300"
                               : isLead
-                                ? "h-full rounded-full bg-accent"
-                                : "h-full rounded-full bg-fg-muted/60"
+                                ? "h-full w-full origin-left rounded-full bg-accent transition-transform duration-300"
+                                : "h-full w-full origin-left rounded-full bg-fg-muted/60 transition-transform duration-300"
                           }
-                          style={{ width: `${pct}%` }}
+                          style={{ transform: `scaleX(${pct / 100})` }}
                         />
                       </div>
                     </div>
@@ -278,44 +278,50 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 <div className="mt-3 divide-y divide-border">
-                  {Object.entries(activity.completedLessons).map(([id, info]) => (
-                    <div key={id} className="flex items-start justify-between gap-3 py-3">
-                      <div className="flex min-w-0 items-start gap-2.5">
-                        <span className="mt-0.5 flex w-5 shrink-0 justify-center">
-                          <BookOpen className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="truncate font-mono text-xs font-medium text-fg">{id}</div>
-                          <div className="mt-0.5 text-xs tabular-nums text-fg-muted">
-                            Lesson completed{info.score !== undefined ? ` · ${info.score}%` : ""}
+                  {Object.entries(activity.completedLessons).map(([id, info]) => {
+                    const lessonTitle = LESSONS.find((l) => l.id === id)?.title ?? id;
+                    return (
+                      <div key={id} className="flex items-start justify-between gap-3 py-3">
+                        <div className="flex min-w-0 items-start gap-2.5">
+                          <span className="mt-0.5 flex w-5 shrink-0 justify-center">
+                            <BookOpen className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="truncate text-xs font-medium text-fg">{lessonTitle}</div>
+                            <div className="mt-0.5 text-xs tabular-nums text-fg-muted">
+                              Lesson completed{info.score !== undefined ? ` · ${info.score}%` : ""}
+                            </div>
                           </div>
                         </div>
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" strokeWidth={1.5} />
                       </div>
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" strokeWidth={1.5} />
-                    </div>
-                  ))}
-                  {completedLabsEntries.map(([id, info]) => (
-                    <div key={id} className="flex items-start justify-between gap-3 py-3">
-                      <div className="flex min-w-0 items-start gap-2.5">
-                        <span className="mt-0.5 flex w-5 shrink-0 justify-center">
-                          {info.mode === "break-fix" ? (
-                            <Wrench className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
-                          ) : (
-                            <FlaskConical className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
-                          )}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="truncate font-mono text-xs font-medium text-fg">{id}</div>
-                          <div className="mt-0.5 text-xs tabular-nums text-fg-muted">
-                            {info.passed ? "Passed" : "Attempted"} · {info.score}/{info.maxScore} pt
+                    );
+                  })}
+                  {completedLabsEntries.map(([id, info]) => {
+                    const labTitle = LABS.find((l) => l.id === id)?.title ?? id;
+                    return (
+                      <div key={id} className="flex items-start justify-between gap-3 py-3">
+                        <div className="flex min-w-0 items-start gap-2.5">
+                          <span className="mt-0.5 flex w-5 shrink-0 justify-center">
+                            {info.mode === "break-fix" ? (
+                              <Wrench className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
+                            ) : (
+                              <FlaskConical className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
+                            )}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="truncate text-xs font-medium text-fg">{labTitle}</div>
+                            <div className="mt-0.5 text-xs tabular-nums text-fg-muted">
+                              {info.passed ? "Passed" : "Attempted"} · {info.score}/{info.maxScore} pt
+                            </div>
                           </div>
                         </div>
+                        <span className="shrink-0 font-mono text-xs tabular-nums text-fg-subtle">
+                          {new Date(info.completedAt).toLocaleDateString()}
+                        </span>
                       </div>
-                      <span className="shrink-0 font-mono text-xs tabular-nums text-fg-subtle">
-                        {new Date(info.completedAt).toLocaleDateString()}
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>

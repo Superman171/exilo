@@ -10,8 +10,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@astryxdesign/core": "^0.7.36",
+    "@astryxdesign/theme-neutral": "^0.7.36",
     "@exilo/shared": "file:../../packages/shared",
     "@exilo/simulation-engine": "file:../../packages/simulation-engine",
+    "@stylexjs/stylex": "^0.19.2",
     "@xyflow/react": "^12.5.4",
     "framer-motion": "^12.6.2",
     "lucide-react": "^0.487.0",
@@ -20,6 +23,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@astryxdesign/cli": "^0.7.36",
     "@types/node": "^22.14.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

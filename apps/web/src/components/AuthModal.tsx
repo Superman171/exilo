@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { X } from "lucide-react";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { Layout, LayoutContent } from "@astryxdesign/core/Layout";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import { loginWithEmail, registerAccount, type AuthUser } from "@/lib/api";
 
 interface AuthModalProps {
@@ -20,8 +25,6 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-
-  if (!open) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,142 +50,107 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Account sign in"
+    <Dialog
+      isOpen={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
+      purpose="form"
+      width={440}
     >
-      <div className="w-full max-w-md rounded-lg border border-border bg-bg-elevated p-5 shadow-xl">
-        <div className="flex items-center justify-between border-b border-border pb-3">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <button
-              type="button"
-              onClick={() => {
-                setTab("login");
-                setError(null);
-              }}
-              className={`rounded px-2.5 py-1 transition-colors ${
-                tab === "login" ? "bg-bg-subtle text-fg" : "text-fg-muted hover:text-fg"
-              }`}
-            >
-              Sign in
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setTab("register");
-                setError(null);
-              }}
-              className={`rounded px-2.5 py-1 transition-colors ${
-                tab === "register" ? "bg-bg-subtle text-fg" : "text-fg-muted hover:text-fg"
-              }`}
-            >
-              Create account
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close modal"
-            className="rounded p-1 text-fg-muted hover:bg-bg-subtle hover:text-fg"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+      <Layout
+        header={
+          <DialogHeader
+            title={tab === "login" ? "Sign in to EXILO" : "Create an account"}
+            subtitle="Persist lab attempts and verified skill evidence in PostgreSQL"
+            onOpenChange={(nextOpen) => {
+              if (!nextOpen) onClose();
+            }}
+            hasDivider
+          />
+        }
+        content={
+          <LayoutContent>
+            <div className="space-y-4">
+              <SegmentedControl
+                label="Account mode"
+                layout="fill"
+                value={tab}
+                onChange={(val) => {
+                  setTab(val === "register" ? "register" : "login");
+                  setError(null);
+                }}
+              >
+                <SegmentedControlItem value="login" label="Sign in" />
+                <SegmentedControlItem value="register" label="Create account" />
+              </SegmentedControl>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3">
-          <p className="text-xs text-fg-muted">
-            Sign in with an HttpOnly server session to persist lab attempts and verified skill evidence in PostgreSQL.
-          </p>
+              {error && <Banner status="error" title={error} />}
 
-          {error && (
-            <div className="rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-300">
-              {error}
+              <form onSubmit={handleSubmit} className="space-y-3">
+                <TextInput
+                  label="Email"
+                  type="email"
+                  isRequired
+                  autoComplete="email"
+                  value={email}
+                  onChange={(val) => setEmail(val)}
+                  width="100%"
+                />
+
+                {tab === "register" && (
+                  <>
+                    <TextInput
+                      label="Username"
+                      type="text"
+                      isRequired
+                      value={username}
+                      onChange={(val) => setUsername(val.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32))}
+                      width="100%"
+                    />
+                    <TextInput
+                      label="Display name"
+                      type="text"
+                      isRequired
+                      value={displayName}
+                      onChange={(val) => setDisplayName(val.slice(0, 80))}
+                      width="100%"
+                    />
+                  </>
+                )}
+
+                <TextInput
+                  label="Password"
+                  type="password"
+                  isRequired
+                  autoComplete={tab === "login" ? "current-password" : "new-password"}
+                  value={password}
+                  onChange={(val) => setPassword(val)}
+                  width="100%"
+                />
+
+                <div className="pt-2">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    width="100%"
+                    isLoading={submitting}
+                    label={
+                      submitting
+                        ? tab === "login"
+                          ? "Signing in"
+                          : "Creating account"
+                        : tab === "login"
+                          ? "Sign in"
+                          : "Create account"
+                    }
+                  />
+                </div>
+              </form>
             </div>
-          )}
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-fg" htmlFor="sf-auth-email">
-              Email
-            </label>
-            <input
-              id="sf-auth-email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-md border border-border bg-bg px-3 py-1.5 text-sm text-fg outline-none focus:border-accent"
-            />
-          </div>
-
-          {tab === "register" && (
-            <>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-fg" htmlFor="sf-auth-username">
-                  Username
-                </label>
-                <input
-                  id="sf-auth-username"
-                  type="text"
-                  required
-                  minLength={3}
-                  maxLength={32}
-                  pattern="[a-zA-Z0-9_-]+"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="w-full rounded-md border border-border bg-bg px-3 py-1.5 text-sm text-fg outline-none focus:border-accent"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-fg" htmlFor="sf-auth-display">
-                  Display name
-                </label>
-                <input
-                  id="sf-auth-display"
-                  type="text"
-                  required
-                  maxLength={80}
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full rounded-md border border-border bg-bg px-3 py-1.5 text-sm text-fg outline-none focus:border-accent"
-                />
-              </div>
-            </>
-          )}
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-fg" htmlFor="sf-auth-password">
-              Password
-            </label>
-            <input
-              id="sf-auth-password"
-              type="password"
-              required
-              minLength={tab === "register" ? 8 : 1}
-              autoComplete={tab === "login" ? "current-password" : "new-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-md border border-border bg-bg px-3 py-1.5 text-sm text-fg outline-none focus:border-accent"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-md bg-accent px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-          >
-            {submitting
-              ? tab === "login"
-                ? "Signing in..."
-                : "Creating account..."
-              : tab === "login"
-                ? "Sign in"
-                : "Create account"}
-          </button>
-        </form>
-      </div>
-    </div>
+          </LayoutContent>
+        }
+      />
+    </Dialog>
   );
 }

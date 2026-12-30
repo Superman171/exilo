@@ -785,6 +785,62 @@ export function associateNsgWithSubnet(
   };
 }
 
+export function disassociateNsgFromSubnet(
+  state: SimulationState,
+  input: { subnetId: string }
+): MutationResult {
+  const subnet = state.resources[input.subnetId];
+  if (!subnet || subnet.type !== "Microsoft.Network/virtualNetworks/subnets") {
+    return { ok: false, state, error: "Subnet not found." };
+  }
+  const currentNsgId = subnet.properties.nsgId;
+  if (!currentNsgId) {
+    return { ok: true, resource: subnet, state };
+  }
+
+  const sequence = state.sequence + 1;
+  const timestamp = nowIso();
+  const updatedResources: Record<string, SimulatedResource> = { ...state.resources };
+
+  const currentNsg = updatedResources[currentNsgId];
+  let nsgName = currentNsgId;
+  if (currentNsg && currentNsg.type === "Microsoft.Network/networkSecurityGroups") {
+    nsgName = currentNsg.name;
+    updatedResources[currentNsg.id] = {
+      ...currentNsg,
+      updatedAt: timestamp,
+      properties: {
+        ...currentNsg.properties,
+        associatedSubnetIds: currentNsg.properties.associatedSubnetIds.filter((s) => s !== subnet.id)
+      }
+    };
+  }
+
+  updatedResources[subnet.id] = {
+    ...subnet,
+    updatedAt: timestamp,
+    properties: { ...subnet.properties, nsgId: undefined }
+  };
+
+  return {
+    ok: true,
+    resource: updatedResources[subnet.id],
+    state: {
+      ...state,
+      sequence,
+      resources: updatedResources,
+      events: pushEvent(
+        state.events,
+        sequence,
+        "info",
+        "DisassociateNSG",
+        `Detached NSG "${nsgName}" from subnet "${subnet.name}".`,
+        subnet.id
+      )
+    }
+  };
+}
+
 function allocateNextPrivateIp(state: SimulationState, subnet: SubnetResource): string | null {
   const parsed = parseCidr(subnet.properties.addressPrefix);
   if (!parsed.ok) return null;

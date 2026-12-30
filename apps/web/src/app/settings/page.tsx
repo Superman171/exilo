@@ -1,12 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { fetchCurrentUser, updateUserProfile, type AuthUser } from "@/lib/api";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { ArrowRight } from "lucide-react";
+import { fetchCurrentUser, loadCachedAuthUser, updateUserProfile, type AuthUser } from "@/lib/api";
 import { DEFAULT_ACTIVITY, loadActivity, saveActivity } from "@/lib/storage";
 
 export default function SettingsPage() {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [displayName, setDisplayName] = useState(DEFAULT_ACTIVITY.profile.displayName);
   const [username, setUsername] = useState(DEFAULT_ACTIVITY.profile.username);
   const [headline, setHeadline] = useState(DEFAULT_ACTIVITY.profile.headline);
@@ -15,21 +21,38 @@ export default function SettingsPage() {
   const [saveError, setSaveError] = useState("");
   const [savedNotice, setSavedNotice] = useState("");
   const [saving, setSaving] = useState(false);
+  const noticeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const act = loadActivity();
-    setDisplayName(act.profile.displayName);
-    setUsername(act.profile.username);
-    setHeadline(act.profile.headline);
-    setLinkedInUrl(act.profile.linkedInUrl ?? "");
+    let active = true;
+    const cached = loadCachedAuthUser();
+    if (cached) {
+      setAuthUser(cached);
+      const act = loadActivity(cached.id);
+      setDisplayName(cached.displayName || act.profile.displayName);
+      setUsername(cached.username || act.profile.username);
+      setHeadline(cached.headline || act.profile.headline);
+      setLinkedInUrl(act.profile.linkedInUrl ?? "");
+    }
 
     void fetchCurrentUser().then((u) => {
-      if (!u) return;
+      if (!active) return;
       setAuthUser(u);
+      setAuthChecked(true);
+      if (!u) return;
+      const act = loadActivity(u.id);
       setDisplayName(u.displayName);
       setUsername(u.username);
-      if (u.headline) setHeadline(u.headline);
+      setHeadline(u.headline || act.profile.headline);
+      setLinkedInUrl(act.profile.linkedInUrl ?? "");
     });
+
+    return () => {
+      active = false;
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
+    };
   }, []);
 
   const handleSave = async (e: React.FormEvent) => {
@@ -37,9 +60,14 @@ export default function SettingsPage() {
     setSaveError("");
     setSavedNotice("");
 
+    if (!authUser) {
+      setSaveError("Sign in to save profile settings to your account");
+      return;
+    }
+
     const cleanedLi = linkedInUrl.trim();
     if (cleanedLi && !/^https:\/\/(www\.)?linkedin\.com\/in\/[a-zA-Z0-9_-]+\/?$/i.test(cleanedLi)) {
-      setLinkedInError("Enter a valid LinkedIn profile URL (e.g. https://www.linkedin.com/in/your-name)");
+      setLinkedInError("Enter a valid LinkedIn URL (https://www.linkedin.com/in/your-name)");
       return;
     }
     setLinkedInError("");
@@ -50,29 +78,33 @@ export default function SettingsPage() {
 
     setSaving(true);
     try {
-      if (authUser) {
-        const updated = await updateUserProfile({
-          displayName: nextDisplayName,
-          username: nextUsername,
-          headline: nextHeadline
-        });
-        setAuthUser(updated);
-      }
-
-      const act = loadActivity();
-      saveActivity({
-        ...act,
-        profile: {
-          displayName: nextDisplayName,
-          username: nextUsername,
-          headline: nextHeadline,
-          linkedInUrl: cleanedLi || undefined
-        }
+      const updated = await updateUserProfile({
+        displayName: nextDisplayName,
+        username: nextUsername,
+        headline: nextHeadline
       });
+      setAuthUser(updated);
+
+      const act = loadActivity(updated.id);
+      saveActivity(
+        {
+          ...act,
+          profile: {
+            displayName: updated.displayName,
+            username: updated.username,
+            headline: updated.headline || nextHeadline,
+            linkedInUrl: cleanedLi || undefined
+          }
+        },
+        updated.id
+      );
 
       window.dispatchEvent(new Event("exilo-auth-changed"));
-      setSavedNotice(authUser ? "Profile synced to your account." : "Settings saved locally.");
-      setTimeout(() => setSavedNotice(""), 2500);
+      setSavedNotice("Profile synced to your account");
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
+      noticeTimerRef.current = window.setTimeout(() => setSavedNotice(""), 3000);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Could not save profile");
     } finally {
@@ -81,96 +113,115 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
-      <div className="flex flex-col justify-between gap-3 border-b border-border pb-6 sm:flex-row sm:items-end">
+    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6">
+      <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-fg">Settings</h1>
-          <p className="mt-1.5 text-sm text-fg-muted">
-            Manage your learner profile displayed across EXILO.
+          <h1 className="text-[28px] font-medium leading-[1.15] tracking-[-0.02em] text-fg sm:text-[32px]">
+            Settings
+          </h1>
+          <p className="mt-2 text-sm text-fg-muted">
+            Manage your learner profile displayed across EXILO
           </p>
         </div>
         <Link
           href="/profile"
-          className="inline-flex shrink-0 items-center text-xs font-medium text-accent hover:underline"
+          className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-accent transition-colors duration-150 hover:text-accent-hover"
         >
-          View Profile →
+          Profile &amp; skills
+          <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
         </Link>
       </div>
 
-      <form onSubmit={handleSave} className="mt-8 space-y-5 rounded-lg border border-border bg-bg-elevated p-6">
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-fg">Display name</label>
-          <input
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            required
-            maxLength={80}
-            className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none"
+      <div className="mt-8 max-w-2xl space-y-6">
+        {authChecked && !authUser && (
+          <Banner
+            status="info"
+            title="Sign in to sync profile settings"
+            description="Profile details are stored per account in PostgreSQL. Sign in to edit your display name, username, headline, and LinkedIn profile link."
+            endContent={
+              <Button
+                variant="primary"
+                size="sm"
+                label="Sign in"
+                href="/login?next=%2Fsettings"
+              />
+            }
           />
-        </div>
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-fg">Username</label>
-          <input
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-            minLength={3}
-            maxLength={32}
-            className="w-full rounded-md border border-border bg-bg px-3 py-2 font-mono text-sm text-fg focus:border-accent focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-fg">Headline</label>
-          <input
-            value={headline}
-            onChange={(e) => setHeadline(e.target.value)}
-            maxLength={160}
-            className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none"
-          />
-        </div>
-        <div className="border-t border-border pt-4">
-          <div className="mb-1.5 flex items-center justify-between">
-            <label className="text-xs font-medium text-fg" htmlFor="sf-linkedin-url">
-              LinkedIn profile URL
-            </label>
-            {linkedInUrl.trim() && !linkedInError && (
-              <span className="font-mono text-[10px] text-success">Attached</span>
-            )}
-          </div>
-          <input
-            id="sf-linkedin-url"
-            type="url"
-            value={linkedInUrl}
-            onChange={(e) => {
-              setLinkedInUrl(e.target.value);
-              setLinkedInError("");
-            }}
-            placeholder="https://www.linkedin.com/in/your-name"
-            className="w-full rounded-md border border-border bg-bg px-3 py-2 font-mono text-sm text-fg placeholder:text-fg-subtle focus:border-accent focus:outline-none"
-          />
-          <p className="mt-1 text-[11px] text-fg-subtle">
-            Used when generating your shareable visual card and LinkedIn module milestone posts.
-          </p>
-          {linkedInError && <p className="mt-1 text-xs text-danger">{linkedInError}</p>}
-        </div>
-
-        {saveError && (
-          <div className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-800 dark:border-red-500/40 dark:bg-red-950/50 dark:text-red-200">
-            {saveError}
-          </div>
         )}
 
-        <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
-          >
-            {saving ? "Saving…" : "Save preferences"}
-          </button>
-          {savedNotice && <span className="text-xs text-success">{savedNotice}</span>}
-        </div>
-      </form>
+        <form
+          onSubmit={handleSave}
+          className="space-y-5 rounded-xl border border-border bg-bg-elevated p-6"
+        >
+          <TextInput
+            label="Display name"
+            isRequired
+            isDisabled={!authUser}
+            value={displayName}
+            onChange={(val) => setDisplayName(val.slice(0, 80))}
+            width="100%"
+          />
+
+          <TextInput
+            label="Username"
+            isRequired
+            isDisabled={!authUser}
+            value={username}
+            onChange={(val) => setUsername(val.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32))}
+            autoCapitalize="none"
+            hasAutoCorrect={false}
+            hasSpellCheck={false}
+            width="100%"
+            controlClassName="font-mono"
+          />
+
+          <TextInput
+            label="Headline"
+            isDisabled={!authUser}
+            value={headline}
+            onChange={(val) => setHeadline(val.slice(0, 160))}
+            width="100%"
+          />
+
+          <div className="border-t border-border pt-5">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-fg-muted">Shareable credentials</span>
+              {linkedInUrl.trim() && !linkedInError && (
+                <Badge variant="success" label="Attached" />
+              )}
+            </div>
+            <TextInput
+              label="LinkedIn profile URL"
+              type="url"
+              isOptional
+              isDisabled={!authUser}
+              value={linkedInUrl}
+              onChange={(val) => {
+                setLinkedInUrl(val);
+                setLinkedInError("");
+              }}
+              placeholder="https://www.linkedin.com/in/your-name"
+              description="Included when generating shareable milestone cards for AZ-104 modules"
+              status={linkedInError ? { type: "error", message: linkedInError } : undefined}
+              width="100%"
+              controlClassName="font-mono"
+            />
+          </div>
+
+          {saveError && <Banner status="error" title={saveError} />}
+          {savedNotice && <Banner status="success" title={savedNotice} />}
+
+          <div className="flex items-center gap-3 pt-1">
+            <Button
+              type="submit"
+              variant="primary"
+              isLoading={saving}
+              isDisabled={!authUser}
+              label={saving ? "Saving" : "Save preferences"}
+            />
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

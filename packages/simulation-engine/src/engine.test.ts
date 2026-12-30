@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { LABS } from "@exilo/shared";
 import {
   addNsgRule,
+  associateNsgWithSubnet,
   buildPresetState,
   calculateVNetUtilization,
   cidrContainsCidr,
@@ -14,9 +15,11 @@ import {
   createVNet,
   deleteNsgRule,
   deleteResource,
+  disassociateNsgFromSubnet,
   evaluateLab,
   evaluateNsgTraffic,
   executeCliCommand,
+  getNsgs,
   getSubnets,
   getVNets,
   parseCidr
@@ -441,5 +444,38 @@ describe("Regression tests for review findings", () => {
       updatedSub?.type === "Microsoft.Network/virtualNetworks/subnets" &&
         updatedSub.properties.nicIds.length
     ).toBe(0);
+  });
+
+  it("associates and disassociates an NSG cleanly from a subnet", () => {
+    let state = buildPresetState("production-vnet-start");
+    const vnet = createVNet(state, {
+      name: "v1",
+      resourceGroup: "prod-net-rg",
+      addressPrefix: "10.0.0.0/16"
+    });
+    state = vnet.state;
+    const sub = createSubnet(state, {
+      vnetName: "v1",
+      name: "web-subnet",
+      addressPrefix: "10.0.1.0/24"
+    });
+    state = sub.state;
+    const nsg = createNsg(state, { name: "web-nsg", resourceGroup: "prod-net-rg" });
+    state = nsg.state;
+
+    const attached = associateNsgWithSubnet(state, {
+      subnetId: sub.resource!.id,
+      nsgId: nsg.resource!.id
+    });
+    expect(attached.ok).toBe(true);
+    expect(getSubnets(attached.state)[0]?.properties.nsgId).toBe(nsg.resource!.id);
+    expect(getNsgs(attached.state)[0]?.properties.associatedSubnetIds).toContain(sub.resource!.id);
+
+    const detached = disassociateNsgFromSubnet(attached.state, {
+      subnetId: sub.resource!.id
+    });
+    expect(detached.ok).toBe(true);
+    expect(getSubnets(detached.state)[0]?.properties.nsgId).toBeUndefined();
+    expect(getNsgs(detached.state)[0]?.properties.associatedSubnetIds).not.toContain(sub.resource!.id);
   });
 });

@@ -359,63 +359,69 @@ export default function ProgressPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {Object.entries(activity.completedLessons).map(([id, entry]) => (
-                    <tr
-                      key={id}
-                      className="transition-colors duration-150 hover:bg-bg-subtle/50"
-                    >
-                      <td className="py-3 pr-4">
-                        <div className="flex items-center gap-2.5">
-                          <span className="flex w-5 shrink-0 justify-center">
-                            <BookOpen className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
-                          </span>
-                          <span className="font-mono text-xs font-medium text-fg">{id}</span>
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4 text-xs text-fg-muted">
-                        Lesson{entry.score !== undefined ? ` · Quiz ${entry.score}%` : ""}
-                      </td>
-                      <td className="py-3 pr-4 text-right font-mono text-xs tabular-nums text-success">
-                        Completed
-                      </td>
-                      <td className="py-3 text-right font-mono text-xs tabular-nums text-fg-subtle">
-                        {new Date(entry.completedAt).toLocaleDateString()}
-                      </td>
-                    </tr>
-                  ))}
-                  {labEntries.map(([id, entry]) => (
-                    <tr
-                      key={id}
-                      className="transition-colors duration-150 hover:bg-bg-subtle/50"
-                    >
-                      <td className="py-3 pr-4">
-                        <div className="flex items-center gap-2.5">
-                          <span className="flex w-5 shrink-0 justify-center">
-                            {entry.mode === "break-fix" ? (
-                              <Wrench className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
-                            ) : (
-                              <FlaskConical className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
-                            )}
-                          </span>
-                          <span className="font-mono text-xs font-medium text-fg">{id}</span>
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4 text-xs tabular-nums text-fg-muted">
-                        {entry.mode === "break-fix" ? "Break & fix" : entry.mode} · {entry.hintsUsed}{" "}
-                        {entry.hintsUsed === 1 ? "hint" : "hints"}
-                      </td>
-                      <td
-                        className={`py-3 pr-4 text-right font-mono text-xs tabular-nums ${
-                          entry.passed ? "text-success" : "text-warning"
-                        }`}
+                  {Object.entries(activity.completedLessons).map(([id, entry]) => {
+                    const lessonTitle = LESSONS.find((l) => l.id === id)?.title ?? id;
+                    return (
+                      <tr
+                        key={id}
+                        className="transition-colors duration-150 hover:bg-bg-subtle/50"
                       >
-                        {entry.passed ? "Passed" : "Incomplete"} · {entry.score}/{entry.maxScore}
-                      </td>
-                      <td className="py-3 text-right font-mono text-xs tabular-nums text-fg-subtle">
-                        {new Date(entry.completedAt).toLocaleDateString()}
-                      </td>
-                    </tr>
-                  ))}
+                        <td className="py-3 pr-4">
+                          <div className="flex items-center gap-2.5">
+                            <span className="flex w-5 shrink-0 justify-center">
+                              <BookOpen className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
+                            </span>
+                            <span className="text-xs font-medium text-fg">{lessonTitle}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 pr-4 text-xs text-fg-muted">
+                          Lesson{entry.score !== undefined ? ` · Quiz ${entry.score}%` : ""}
+                        </td>
+                        <td className="py-3 pr-4 text-right font-mono text-xs tabular-nums text-success">
+                          Completed
+                        </td>
+                        <td className="py-3 text-right font-mono text-xs tabular-nums text-fg-subtle">
+                          {new Date(entry.completedAt).toLocaleDateString()}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {labEntries.map(([id, entry]) => {
+                    const labTitle = LABS.find((l) => l.id === id)?.title ?? id;
+                    return (
+                      <tr
+                        key={id}
+                        className="transition-colors duration-150 hover:bg-bg-subtle/50"
+                      >
+                        <td className="py-3 pr-4">
+                          <div className="flex items-center gap-2.5">
+                            <span className="flex w-5 shrink-0 justify-center">
+                              {entry.mode === "break-fix" ? (
+                                <Wrench className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
+                              ) : (
+                                <FlaskConical className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
+                              )}
+                            </span>
+                            <span className="text-xs font-medium text-fg">{labTitle}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 pr-4 text-xs tabular-nums text-fg-muted">
+                          {entry.mode === "break-fix" ? "Break & fix" : entry.mode} · {entry.hintsUsed}{" "}
+                          {entry.hintsUsed === 1 ? "hint" : "hints"}
+                        </td>
+                        <td
+                          className={`py-3 pr-4 text-right font-mono text-xs tabular-nums ${
+                            entry.passed ? "text-success" : "text-warning"
+                          }`}
+                        >
+                          {entry.passed ? "Passed" : "Incomplete"} · {entry.score}/{entry.maxScore}
+                        </td>
+                        <td className="py-3 text-right font-mono text-xs tabular-nums text-fg-subtle">
+                          {new Date(entry.completedAt).toLocaleDateString()}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

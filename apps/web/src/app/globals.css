@@ -1,4 +1,19 @@
-@tailwind base;
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "../theme/exilo.css";
+
+:where(html:not([data-theme])) {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+@layer tw-preflight {
+  @tailwind base;
+}
+
 @tailwind components;
 @tailwind utilities;
 
@@ -44,8 +59,10 @@
   --canvas-border: rgba(238, 240, 245, 0.1);
 }
 
-* {
-  box-sizing: border-box;
+@layer reset {
+  * {
+    box-sizing: border-box;
+  }
 }
 
 html,

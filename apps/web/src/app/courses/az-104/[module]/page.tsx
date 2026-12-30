@@ -19,7 +19,7 @@ export default async function ModulePage({
   if (!mod) notFound();
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6">
       <Link
         href="/courses/az-104"
         className="inline-flex items-center gap-1.5 text-sm text-fg-muted transition-colors duration-150 hover:text-fg"

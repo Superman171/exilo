@@ -8,6 +8,7 @@
     "apps/*"
   ],
   "scripts": {
+    "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs",
     "dev": "npm run dev --workspace=@exilo/web",
     "dev:api": "npm run dev --workspace=@exilo/api",
     "build": "npm run build --workspace=@exilo/shared && npm run build --workspace=@exilo/database && npm run build --workspace=@exilo/simulation-engine && npm run build --workspace=@exilo/api && npm run build --workspace=@exilo/web",

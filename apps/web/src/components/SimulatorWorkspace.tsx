@@ -16,6 +16,7 @@ import {
   createVNet,
   deleteNsgRule,
   deleteResource,
+  disassociateNsgFromSubnet,
   evaluateNsgTraffic,
   executeCliCommand,
   getNsgs,
@@ -43,8 +44,12 @@ import {
   type AuthUser,
   type MentorHintResponse
 } from "@/lib/api";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { Layout, LayoutContent } from "@astryxdesign/core/Layout";
 import {
-  AlertCircle,
   BookOpen,
   CheckCircle2,
   ChevronDown,
@@ -66,7 +71,6 @@ import {
   Terminal,
   Trash2,
   Trophy,
-  X,
   XCircle
 } from "lucide-react";
 import { recordLabAttempt } from "@/lib/storage";
@@ -628,31 +632,21 @@ export function SimulatorWorkspace({
           role="dialog"
           aria-modal="true"
           aria-label="Sign in required"
-          className="absolute inset-0 z-40 flex items-center justify-center bg-bg/65 p-4 backdrop-blur-sm dark:bg-canvas/75"
+          className="absolute inset-0 z-40 flex items-center justify-center bg-bg/70 p-4 backdrop-blur-sm dark:bg-canvas/80"
         >
-          <div className="w-full max-w-md rounded-xl border border-border bg-bg-elevated p-7 text-center shadow-xl">
-            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-border bg-bg-subtle">
-              <Lock className="h-5 w-5 text-accent" />
+          <div className="w-full max-w-md rounded-2xl border border-border bg-bg-elevated p-6 text-center shadow-lg dark:shadow-none">
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-bg-subtle">
+              <Lock className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />
             </div>
-            <h2 className="mt-4 text-lg font-semibold tracking-tight text-fg">
+            <h2 className="mt-4 text-lg font-medium tracking-[-0.01em] text-fg">
               Sign in to unlock your workspace
             </h2>
-            <p className="mt-1.5 text-sm text-fg-muted">
-              Create, edit, and run Azure CLI commands inside your private PostgreSQL-synced environment.
+            <p className="mt-1.5 text-sm leading-relaxed text-fg-muted">
+              Create, edit, and run Azure CLI commands inside your private PostgreSQL-synced environment
             </p>
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
-              <Link
-                href={loginHref}
-                className="inline-flex items-center justify-center rounded-md bg-accent px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
-              >
-                Sign in
-              </Link>
-              <Link
-                href={registerHref}
-                className="inline-flex items-center justify-center rounded-md border border-border-strong bg-bg px-5 py-2 text-sm font-medium text-fg transition-colors hover:bg-bg-subtle"
-              >
-                Create account
-              </Link>
+              <Button variant="primary" href={loginHref} label="Sign in" />
+              <Button variant="secondary" href={registerHref} label="Create account" />
             </div>
           </div>
         </div>
@@ -663,14 +657,14 @@ export function SimulatorWorkspace({
           <Link
             href={exitHref}
             aria-label="Exit lab"
-            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-canvas-border px-2 py-1 text-xs text-slate-300 hover:bg-slate-800"
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-canvas-border px-2.5 text-xs text-slate-300 transition-colors duration-150 hover:bg-slate-800"
           >
-            <ChevronLeft className="h-3.5 w-3.5" />
+            <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
             <span className="hidden sm:inline">Exit</span>
           </Link>
           <span className="truncate text-sm font-medium text-white">{title}</span>
           <span
-            className={`hidden shrink-0 whitespace-nowrap font-mono text-[10px] sm:inline ${
+            className={`hidden shrink-0 whitespace-nowrap font-mono text-xs sm:inline ${
               authUser ? "text-emerald-400" : "text-amber-400"
             }`}
           >
@@ -688,7 +682,7 @@ export function SimulatorWorkspace({
                     ? "Recommended challenge time elapsed"
                     : "Challenge countdown timer"
               }
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded border px-2 py-1 font-mono text-[11px] font-medium ${
+              className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 font-mono text-xs font-medium tabular-nums ${
                 evaluation?.passed
                   ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
                   : remainingSeconds === 0
@@ -698,7 +692,7 @@ export function SimulatorWorkspace({
                       : "border-canvas-border bg-canvas text-slate-200"
               }`}
             >
-              <Clock className="h-3.5 w-3.5 shrink-0" />
+              <Clock className="h-4 w-4 shrink-0" strokeWidth={1.5} />
               <span>
                 {evaluation?.passed
                   ? `Done ${formatTimer(completedDurationSec ?? Math.max(1, totalChallengeSeconds - remainingSeconds))}`
@@ -710,24 +704,26 @@ export function SimulatorWorkspace({
           )}
 
           {lab && lab.availableModes.length > 1 && (
-            <div className="hidden items-center rounded border border-canvas-border bg-canvas p-0.5 sm:flex">
+            <div className="hidden items-center rounded-lg border border-canvas-border bg-canvas p-0.5 sm:flex">
               {lab.availableModes.map((m) => (
                 <button
                   key={m}
+                  type="button"
                   onClick={() => setMode(m)}
-                  className={`whitespace-nowrap rounded px-2 py-0.5 font-mono text-[10px] uppercase transition-colors ${
+                  className={`whitespace-nowrap rounded-md px-2.5 py-1 font-mono text-xs transition-colors duration-150 ${
                     mode === m ? "bg-blue-600 text-white" : "text-slate-400 hover:text-slate-200"
                   }`}
                 >
-                  {m === "break-fix" ? "Break & Fix" : m}
+                  {m === "break-fix" ? "Break & fix" : m === "guided" ? "Guided" : "Challenge"}
                 </button>
               ))}
             </div>
           )}
 
           <button
+            type="button"
             onClick={() => setInspectorOpen((v) => !v)}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded border px-2 py-1 text-xs sm:px-2.5 lg:hidden ${
+            className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs transition-colors duration-150 lg:hidden ${
               inspectorOpen
                 ? "border-blue-500/60 bg-blue-500/20 text-blue-200"
                 : "border-canvas-border text-slate-300 hover:bg-slate-800"
@@ -743,36 +739,38 @@ export function SimulatorWorkspace({
             type="button"
             onClick={() => setGuideOpen(true)}
             aria-label="Open playground guide and rules"
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded border border-canvas-border px-2 py-1 text-xs text-slate-300 hover:bg-slate-800 sm:px-2.5"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-canvas-border px-2.5 text-xs text-slate-300 transition-colors duration-150 hover:bg-slate-800"
           >
-            <BookOpen className="h-3.5 w-3.5 text-blue-400" />
-            <span className="hidden sm:inline">Guide &amp; Rules</span>
+            <BookOpen className="h-4 w-4 text-slate-400" strokeWidth={1.5} />
+            <span className="hidden sm:inline">Guide &amp; rules</span>
             <span className="sm:hidden">Guide</span>
           </button>
 
           <button
+            type="button"
             onClick={handleReset}
             aria-label="Reset lab"
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded border border-canvas-border px-2 py-1 text-xs text-slate-300 hover:bg-slate-800 sm:px-2.5"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-canvas-border px-2.5 text-xs text-slate-300 transition-colors duration-150 hover:bg-slate-800"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-4 w-4 text-slate-400" strokeWidth={1.5} />
             <span className="hidden sm:inline">Reset</span>
           </button>
 
           {lab && (
             <button
+              type="button"
               onClick={handleValidate}
               disabled={validating}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded bg-blue-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-500 disabled:cursor-wait disabled:opacity-75 sm:px-3"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-600 px-3 text-xs font-medium text-white transition-colors duration-150 hover:bg-blue-500 active:scale-[0.98] disabled:cursor-wait disabled:opacity-75"
             >
               {validating ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-                  <span>Validating…</span>
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" strokeWidth={1.5} />
+                  <span>Validating</span>
                 </>
               ) : (
                 <>
-                  <Play className="h-3 w-3 shrink-0" />
+                  <Play className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                   <span className="hidden sm:inline">Run validation</span>
                   <span className="sm:hidden">Validate</span>
                 </>
@@ -990,7 +988,7 @@ export function SimulatorWorkspace({
 
             {leftTab === "resources" && (
               <div className="space-y-2 text-xs">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                <div className="font-mono text-xs text-slate-400">
                   Virtual Networks ({vnets.length})
                 </div>
                 {vnets.map((v) => (
@@ -1010,7 +1008,7 @@ export function SimulatorWorkspace({
                   </button>
                 ))}
 
-                <div className="pt-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                <div className="pt-2 font-mono text-xs text-slate-400">
                   Subnets ({subnets.length})
                 </div>
                 {subnets.map((s) => (
@@ -1030,7 +1028,7 @@ export function SimulatorWorkspace({
                   </button>
                 ))}
 
-                <div className="pt-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                <div className="pt-2 font-mono text-xs text-slate-400">
                   Security Groups ({nsgs.length})
                 </div>
                 {nsgs.map((n) => (
@@ -1050,7 +1048,7 @@ export function SimulatorWorkspace({
                   </button>
                 ))}
 
-                <div className="pt-2 font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                <div className="pt-2 font-mono text-xs text-slate-400">
                   Virtual Machines ({vms.length})
                 </div>
                 {vms.map((vm) => (
@@ -1077,17 +1075,15 @@ export function SimulatorWorkspace({
         {/* Center Canvas + Bottom Panel */}
         <div ref={centerColRef} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {errorBanner && (
-            <div className="flex items-center justify-between gap-3 border-b border-red-300 bg-red-50 px-4 py-2 text-xs font-medium text-red-800 dark:border-red-500/40 dark:bg-red-950/60 dark:text-red-200">
-              <span className="inline-flex items-center gap-2">
-                <AlertCircle className="h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" />
-                {errorBanner}
-              </span>
-              <button
-                onClick={() => setErrorBanner(null)}
-                className="shrink-0 font-mono text-[10px] font-semibold text-red-700 hover:underline dark:text-red-300"
-              >
-                Dismiss
-              </button>
+            <div className="border-b border-canvas-border">
+              <Banner
+                status="error"
+                title={errorBanner}
+                container="section"
+                isDismissable
+                dismissLabel="Dismiss error"
+                onDismiss={() => setErrorBanner(null)}
+              />
             </div>
           )}
 
@@ -1116,7 +1112,7 @@ export function SimulatorWorkspace({
                 isResizingTerminal ? "opacity-100" : "opacity-0 hover:opacity-100 focus:opacity-100"
               }`}
             >
-              <span className="h-1 w-16 rounded-full bg-blue-500/80 transition-all group-hover:w-24" />
+              <span className="h-1 w-16 rounded-full bg-blue-500/80 transition-[width,opacity] duration-150 group-hover:w-24" />
             </div>
 
             <div className="flex shrink-0 items-center justify-between border-b border-canvas-border px-3">
@@ -1313,8 +1309,8 @@ export function SimulatorWorkspace({
                             : "border-amber-500/40 bg-amber-500/10 text-amber-200"
                         }`}
                       >
-                        <span className="font-semibold">
-                          {evaluation.passed ? "LAB PASSED" : "PARTIAL / INCOMPLETE"}
+                        <span className="font-medium">
+                          {evaluation.passed ? "Lab passed" : "Partial / incomplete"}
                         </span>
                         <span>
                           Score: {evaluation.score} / {evaluation.maxScore} ({evaluation.percentage}%)
@@ -1376,7 +1372,7 @@ export function SimulatorWorkspace({
                   </div>
                   {mentorHint && (
                     <div className="rounded border border-cyan-500/30 bg-cyan-950/20 p-2.5">
-                      <div className="flex items-center justify-between gap-2 font-semibold text-cyan-200">
+                      <div className="flex items-center justify-between gap-2 font-medium text-cyan-200">
                         <span>{mentorHint.title}</span>
                         {mentorHint.focusResource && (
                           <span className="rounded border border-cyan-500/30 px-1.5 py-0.5 font-mono text-[9px]">
@@ -1403,7 +1399,7 @@ export function SimulatorWorkspace({
           } shrink-0 flex-col overflow-y-auto border-l border-canvas-border bg-canvas-surface p-4 lg:static lg:flex lg:w-80 lg:shadow-none`}
         >
           <div className="mb-3 flex items-center justify-between">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
+            <span className="font-mono text-xs text-slate-400">
               Inspector
             </span>
             <div className="flex items-center gap-1.5">
@@ -1429,7 +1425,7 @@ export function SimulatorWorkspace({
           ) : (
             <div className="space-y-4 text-xs">
               <div className="rounded border border-canvas-border bg-canvas p-3">
-                <div className="font-mono text-sm font-semibold text-white">
+                <div className="font-mono text-sm font-medium text-white">
                   {selectedResource.name}
                 </div>
                 <div className="mt-1 font-mono text-[10px] text-slate-400">
@@ -1467,10 +1463,12 @@ export function SimulatorWorkspace({
                       <span className="text-slate-400">Allocated</span>
                       <span>{util.allocatedAddresses.toLocaleString()} ({util.utilizationPercent}%)</span>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded bg-slate-800">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
                       <div
-                        className="h-full bg-blue-500"
-                        style={{ width: `${Math.max(2, Math.min(100, util.utilizationPercent))}%` }}
+                        className="h-full w-full origin-left rounded-full bg-blue-500 transition-transform duration-300"
+                        style={{
+                          transform: `scaleX(${Math.max(0.02, Math.min(1, util.utilizationPercent / 100))})`
+                        }}
                       />
                     </div>
                   </div>
@@ -1502,20 +1500,33 @@ export function SimulatorWorkspace({
                       )}
                     </div>
                     <div className="border-t border-canvas-border pt-2">
-                      <label className="mb-1 block text-[10px] uppercase text-slate-500">
+                      <label className="mb-1 block font-mono text-xs text-slate-400">
                         Associated NSG
                       </label>
                       <select
                         value={selectedResource.properties.nsgId ?? ""}
                         onChange={(e) => {
-                          if (!e.target.value) return;
+                          if (!authUser) {
+                            setErrorBanner("Sign in to modify subnet NSG associations.");
+                            return;
+                          }
+                          setErrorBanner(null);
+                          if (!e.target.value) {
+                            const res = disassociateNsgFromSubnet(state, {
+                              subnetId: selectedResource.id
+                            });
+                            if (res.ok) setState(res.state);
+                            else setErrorBanner(res.error ?? "Failed to detach NSG.");
+                            return;
+                          }
                           const res = associateNsgWithSubnet(state, {
                             subnetId: selectedResource.id,
                             nsgId: e.target.value
                           });
                           if (res.ok) setState(res.state);
+                          else setErrorBanner(res.error ?? "Failed to associate NSG.");
                         }}
-                        className="w-full rounded border border-canvas-border bg-canvas-surface px-2 py-1 font-mono text-[11px] text-slate-200"
+                        className="w-full rounded-md border border-canvas-border bg-canvas-surface px-2 py-1.5 font-mono text-xs text-slate-200"
                       >
                         <option value="">None</option>
                         {nsgs.map((n) => (
@@ -1533,8 +1544,8 @@ export function SimulatorWorkspace({
                 <>
                   {/* Existing rules */}
                   <div className="space-y-1.5">
-                    <div className="font-mono text-[10px] uppercase text-slate-500">
-                      Security Rules ({selectedResource.properties.rules.length})
+                    <div className="font-mono text-xs text-slate-400">
+                      Security rules ({selectedResource.properties.rules.length})
                     </div>
                     {selectedResource.properties.rules.length === 0 ? (
                       <div className="rounded border border-dashed border-canvas-border p-2.5 text-[11px] text-slate-500">
@@ -1621,8 +1632,8 @@ export function SimulatorWorkspace({
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <div className="font-mono text-[10px] uppercase text-slate-400">
-                        {editingRuleId ? "Edit Security Rule" : "Add Security Rule"}
+                      <div className="font-mono text-xs text-slate-300">
+                        {editingRuleId ? "Edit security rule" : "Add security rule"}
                       </div>
                       {editingRuleId && (
                         <button
@@ -1704,8 +1715,8 @@ export function SimulatorWorkspace({
 
                   {/* Traffic tester */}
                   <div className="space-y-2 rounded border border-canvas-border bg-canvas p-3">
-                    <div className="font-mono text-[10px] uppercase text-slate-400">
-                      Test Inbound Traffic
+                    <div className="font-mono text-xs text-slate-300">
+                      Test inbound traffic
                     </div>
                     <div className="grid grid-cols-3 gap-2">
                       <input
@@ -1745,8 +1756,8 @@ export function SimulatorWorkspace({
                             : "border-red-500/40 bg-red-500/10 text-red-300"
                         }`}
                       >
-                        <div className="font-semibold">
-                          {trafficResult.allowed ? "ALLOWED" : "DENIED"} · {trafficResult.matchedRule}
+                        <div className="font-medium">
+                          {trafficResult.allowed ? "Allowed" : "Denied"} · {trafficResult.matchedRule}
                         </div>
                         <div className="mt-0.5 text-slate-300">{trafficResult.reason}</div>
                       </div>
@@ -1763,113 +1774,106 @@ export function SimulatorWorkspace({
         open={guideOpen}
         onClose={() => setGuideOpen(false)}
         onRunCliCommand={(cmd) => {
+          if (!authUser) {
+            setErrorBanner("Sign in to run simulated Azure CLI commands.");
+            return;
+          }
           const { state: next } = executeCliCommand(state, cmd);
           setState(next);
+          setBottomTab("cli");
+          setTerminalCollapsed(false);
         }}
       />
 
-      {passModalOpen && lab && evaluation?.passed && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Challenge Passed"
-          onClick={() => setPassModalOpen(false)}
+      {lab && evaluation?.passed && (
+        <Dialog
+          isOpen={passModalOpen}
+          onOpenChange={setPassModalOpen}
+          width={460}
         >
-          <div
-            className="w-full max-w-md overflow-hidden rounded-xl border border-emerald-500/40 bg-bg-elevated text-fg shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="relative border-b border-border bg-emerald-500/10 px-6 py-5">
-              <button
-                type="button"
-                onClick={() => setPassModalOpen(false)}
-                aria-label="Close modal"
-                className="absolute right-4 top-4 rounded-md p-1 text-fg-muted hover:bg-bg-subtle hover:text-fg"
-              >
-                <X className="h-4 w-4" />
-              </button>
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/20 text-success">
-                  <Trophy className="h-5 w-5" />
-                </div>
-                <div>
-                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-success">
-                    All checks passed
-                  </span>
-                  <h2 className="text-lg font-semibold text-fg">
-                    {exitHref === "/labs" ? "Lab Completed!" : "Challenge Passed!"}
-                  </h2>
-                </div>
-              </div>
-              <p className="mt-2.5 text-xs text-fg-muted">{lab.title}</p>
-            </div>
+          <Layout
+            header={
+              <DialogHeader
+                title={exitHref === "/labs" ? "Lab completed" : "Challenge passed"}
+                subtitle={lab.title}
+                startContent={
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-success">
+                    <Trophy className="h-4 w-4" strokeWidth={1.5} />
+                  </div>
+                }
+                onOpenChange={setPassModalOpen}
+                hasDivider
+              />
+            }
+            content={
+              <LayoutContent>
+                <div className="space-y-5">
+                  <div className="grid grid-cols-3 gap-3 text-center">
+                    <div className="rounded-xl border border-border bg-bg p-3">
+                      <div className="font-mono text-xs text-fg-subtle">Score</div>
+                      <div className="mt-1 font-mono text-sm font-medium tabular-nums text-success">
+                        {evaluation.score}/{evaluation.maxScore}
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-border bg-bg p-3">
+                      <div className="font-mono text-xs text-fg-subtle">Time</div>
+                      <div className="mt-1 font-mono text-sm font-medium tabular-nums text-fg">
+                        {formatTimer(completedDurationSec ?? 1)}
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-border bg-bg p-3">
+                      <div className="font-mono text-xs text-fg-subtle">Mode</div>
+                      <div className="mt-1 font-mono text-xs font-medium text-fg">
+                        {mode === "break-fix" ? "Break & fix" : mode === "guided" ? "Guided" : "Challenge"}
+                      </div>
+                    </div>
+                  </div>
 
-            <div className="space-y-4 px-6 py-5">
-              <div className="grid grid-cols-3 gap-2.5 text-center">
-                <div className="rounded-lg border border-border bg-bg p-2.5">
-                  <div className="font-mono text-[10px] uppercase text-fg-subtle">Score</div>
-                  <div className="mt-0.5 font-mono text-sm font-semibold text-success">
-                    {evaluation.score}/{evaluation.maxScore}
-                  </div>
-                </div>
-                <div className="rounded-lg border border-border bg-bg p-2.5">
-                  <div className="font-mono text-[10px] uppercase text-fg-subtle">Time</div>
-                  <div className="mt-0.5 font-mono text-sm font-semibold text-fg">
-                    {formatTimer(completedDurationSec ?? 1)}
-                  </div>
-                </div>
-                <div className="rounded-lg border border-border bg-bg p-2.5">
-                  <div className="font-mono text-[10px] uppercase text-fg-subtle">Mode</div>
-                  <div className="mt-0.5 font-mono text-xs font-semibold uppercase text-fg">
-                    {mode === "break-fix" ? "Break & Fix" : mode}
-                  </div>
-                </div>
-              </div>
+                  {lab.skills.length > 0 && (
+                    <div>
+                      <div className="mb-2 font-mono text-xs text-fg-subtle">
+                        Skills unlocked on your profile
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {lab.skills.map((skill) => (
+                          <Badge
+                            key={skill}
+                            variant="success"
+                            label={skill}
+                            icon={<CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-              {lab.skills.length > 0 && (
-                <div>
-                  <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-fg-subtle">
-                    Skills Unlocked on Your Profile
+                  <div className="flex flex-col gap-2 pt-1 sm:flex-row">
+                    <Button
+                      variant="primary"
+                      href="/profile"
+                      label="View profile & skills"
+                      width="100%"
+                    />
+                    <Button
+                      variant="secondary"
+                      href={exitHref}
+                      label={exitHref === "/labs" ? "All labs" : "All challenges"}
+                      width="100%"
+                    />
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {lab.skills.map((skill) => (
-                      <span
-                        key={skill}
-                        className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-success"
-                      >
-                        <CheckCircle2 className="h-3 w-3" /> {skill}
-                      </span>
-                    ))}
-                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setPassModalOpen(false)}
+                    className="w-full text-center text-xs text-fg-muted transition-colors duration-150 hover:text-fg"
+                  >
+                    Keep inspecting topology
+                  </button>
                 </div>
-              )}
-
-              <div className="flex flex-col gap-2 pt-1 sm:flex-row">
-                <Link
-                  href="/profile"
-                  className="inline-flex flex-1 items-center justify-center rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white hover:bg-accent-hover"
-                >
-                  View Profile &amp; Skills
-                </Link>
-                <Link
-                  href={exitHref}
-                  className="inline-flex flex-1 items-center justify-center rounded-md border border-border-strong bg-bg px-3.5 py-2 text-xs font-medium text-fg hover:bg-bg-subtle"
-                >
-                  {exitHref === "/labs" ? "All Labs" : "All Challenges"}
-                </Link>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setPassModalOpen(false)}
-                className="w-full text-center text-xs text-fg-muted hover:text-fg"
-              >
-                Keep inspecting topology
-              </button>
-            </div>
-          </div>
-        </div>
+              </LayoutContent>
+            }
+          />
+        </Dialog>
       )}
     </div>
   );

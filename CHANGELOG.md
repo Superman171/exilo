@@ -5,6 +5,29 @@
 
 ---
 
+## 2026-12-30
+
+### Added
+- **Meta Astryx Design System Integration (`@astryxdesign/core@0.7.36`, `@astryxdesign/theme-neutral@0.7.36`, `@astryxdesign/cli@0.7.36`)**: Installed Astryx into `@exilo/web`, created and compiled EXILO's custom Astryx theme (`apps/web/src/theme/exiloTheme.ts` → `exilo.css`/`exilo.js`/`exilo.d.ts`) matching EXILO's ink-tinted neutral surfaces, cobalt accent, and `IBM Plex Sans`/`JetBrains Mono` typography, added `"astryx"` root script (`package.json`), configured official Tailwind v3 cascade layer coexistence (`apps/web/src/app/layers.css`, `apps/web/src/app/globals.css`, `apps/web/src/app/layout.tsx`), and appended Astryx agent guidance to `AGENTS.md`.
+- **Mobile Navigation Drawer (`apps/web/src/components/AppShell.tsx`)**: Added an accessible mobile navigation menu button and slide-out Astryx `Drawer` (`side="start"`) so viewports below `768px` can reach all routes (`Dashboard`, `Learn`, `Labs`, `Challenges`, `Playground`, `Progress`, `Glossary`, `Profile`, `Settings`, `Sign in`/`Sign out`).
+- **Interactive Glossary Search & Category Tabs (`apps/web/src/components/GlossaryDirectory.tsx`, `apps/web/src/app/glossary/page.tsx`)**: Added live search (`TextInput`) and category filtering (`TabList`/`Tab` with `tabular-nums` counts) on the technical glossary page.
+- **NSG Subnet Disassociation (`packages/simulation-engine/src/networking.ts`, `packages/simulation-engine/src/engine.test.ts`)**: Added `disassociateNsgFromSubnet` to detach an NSG cleanly from a subnet and added Vitest coverage.
+- **Website Audit & Remediation Report (`docs/ASTRYX-AUDIT-REPORT.md`)**: Documented the full site-wide audit, Astryx fit analysis, all fixes applied, and remaining future-adoption opportunities.
+
+### Changed
+- **AppShell, Profile Menu & Command Palette (`apps/web/src/components/AppShell.tsx`, `apps/web/src/components/CommandPalette.tsx`)**: Wrapped the application in Astryx `<Theme theme={exiloTheme} mode={theme}>` and `<LinkProvider component={Link}>` synchronized with `data-theme` on first paint; upgraded the theme toggle to `IconButton`, profile menu to WAI-ARIA `DropdownMenu`, and global search (`Ctrl+K`) to Astryx `CommandPalette` (`createStaticSource`) with grouped navigation, modules, lessons, labs, challenges, and glossary results.
+- **Auth, Verification, Settings & Profile Views (`apps/web/src/components/AuthPageView.tsx`, `apps/web/src/components/VerifyEmailView.tsx`, `apps/web/src/components/AuthModal.tsx`, `apps/web/src/app/settings/page.tsx`, `apps/web/src/components/ProfileSection.tsx`)**: Migrated forms, segmented switches, alerts, and dialogs to Astryx `Button`, `TextInput`, `SegmentedControl`, `Banner`, `Badge`, and `Dialog`; aligned page widths to `max-w-[1440px]`, typography to `font-medium` sentence case, and removed greeting/exclamation copy (`"Welcome back"`, `"Email verified!"`) and internal `RESEND_API_KEY` error leaks.
+- **Lesson Player, Study Notes, Simulator Modals & Topology (`apps/web/src/components/VNetLessonPlayer.tsx`, `apps/web/src/components/LessonNotes.tsx`, `apps/web/src/components/LinkedInShareModal.tsx`, `apps/web/src/components/PlaygroundGuide.tsx`, `apps/web/src/components/SimulatorWorkspace.tsx`, `apps/web/src/components/TopologyCanvas.tsx`, `apps/web/src/app/courses/az-104/[module]/page.tsx`)**: Replaced blocking `window.confirm()` in `LessonNotes` with Astryx `AlertDialog`, migrated `LinkedInShareModal`, `PlaygroundGuideModal`, and the simulator completion modal to Astryx `Dialog` (focus trap + `Escape` + scrim dismissal), upgraded simulator errors to dismissable Astryx `Banner`, removed `transition-all`, `hover:scale`, `uppercase tracking-wider`, and sub-12px labels, and aligned `docs/DESIGN-SYSTEM.md`.
+- **Dashboard, Progress & Footer Polish (`apps/web/src/app/dashboard/page.tsx`, `apps/web/src/app/progress/page.tsx`, `apps/web/src/components/SiteFooter.tsx`)**: Resolved raw lesson/lab slugs to human-readable titles in activity lists, converted Dashboard coverage bars to GPU-composited `scaleX`, and migrated `SiteFooter` surface/text colors to EXILO design tokens for WCAG AA contrast in light and dark modes.
+
+### Fixed
+- **False Settings Save Notice When Signed Out (`apps/web/src/app/settings/page.tsx`)**: Disabled profile form submission while unauthenticated with a clear sign-in `Banner` instead of displaying a false `"Settings saved locally."` message when account-scoped storage ignored writes; cleaned up notice timers on unmount.
+- **Silent No-Op When Detaching NSG From Subnet (`apps/web/src/components/SimulatorWorkspace.tsx`)**: Wired selecting `"None"` in the Subnet Inspector's `Associated NSG` dropdown to `disassociateNsgFromSubnet`.
+- **Hidden Output When Running Guide CLI Commands (`apps/web/src/components/SimulatorWorkspace.tsx`)**: Automatically switches to and expands the Azure CLI tab when running an example command from `PlaygroundGuideModal`.
+- **Broken Tailwind v3 Utility Classes & Step Padding (`AuthModal.tsx`, `AuthPageView.tsx`, `LinkedInShareModal.tsx`, `PlaygroundGuide.tsx`, `SimulatorWorkspace.tsx`, `TopologyCanvas.tsx`, `VNetLessonPlayer.tsx`)**: Replaced invalid Tailwind v4-only classes (`backdrop-blur-xs`, `shadow-xs`), fixed dark-only NSG edge label fills in `TopologyCanvas`, and fixed `0{s.id}` two-digit step formatting (`padStart(2, "0")`) in `VNetLessonPlayer`.
+
+---
+
 ## 2026-12-28
 
 ### Fixed

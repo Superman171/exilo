@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
 import { LABS, type UserActivityState } from "@exilo/shared";
-import { CheckCircle2, Lock, Settings, ShieldAlert } from "lucide-react";
+import { ArrowRight, CheckCircle2, Lock, Settings } from "lucide-react";
 import { fetchCurrentUser, loadCachedAuthUser, type AuthUser } from "@/lib/api";
 import { DEFAULT_ACTIVITY, loadActivity } from "@/lib/storage";
 
@@ -66,18 +69,16 @@ export function ProfileSection() {
   const upcomingSkills = allTrackSkills.filter((s) => !verifiedSkillsSet.has(s));
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6">
       {/* Profile header */}
       <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
         <div className="flex items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border-strong bg-accent text-sm font-semibold text-white">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border-strong bg-bg-subtle font-mono text-sm font-medium text-fg">
             {initials}
           </div>
           <div>
-            <span className="font-mono text-xs uppercase tracking-wider text-accent">
-              Learner Profile
-            </span>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-fg">
+            <div className="font-mono text-xs text-fg-subtle">Learner profile</div>
+            <h1 className="mt-1 text-[28px] font-medium leading-[1.15] tracking-[-0.02em] text-fg sm:text-[32px]">
               {displayName}
             </h1>
             <p className="mt-1 font-mono text-xs text-fg-subtle">@{username}</p>
@@ -85,60 +86,62 @@ export function ProfileSection() {
           </div>
         </div>
 
-        <Link
+        <Button
+          variant="secondary"
+          size="sm"
           href="/settings"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-bg-elevated px-3 py-1.5 text-xs font-medium text-fg transition-colors hover:border-border-strong hover:bg-bg-subtle"
-        >
-          <Settings className="h-3.5 w-3.5 text-fg-muted" />
-          Edit profile
-        </Link>
+          label="Edit profile"
+          icon={<Settings className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />}
+        />
       </div>
 
-      <div className="mt-6 flex items-start gap-2.5 rounded-md border border-border bg-bg-subtle/60 p-3.5 text-xs text-fg-muted">
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" />
-        <span>
-          Skills are unlocked automatically when you pass deterministic lab validations inside EXILO. They do <strong>not</strong> represent official Microsoft certification.
-        </span>
+      <div className="mt-6">
+        <Banner
+          status="info"
+          title="Simulated skill verification"
+          description="Skills unlock automatically when you pass deterministic lab validations inside EXILO. They do not represent official Microsoft certification."
+        />
       </div>
 
       {/* Skills Section */}
-      <section className="mt-8">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-fg">Skills</h2>
-          <span className="font-mono text-xs text-fg-subtle">
-            {verifiedSkills.length} / {allTrackSkills.length} verified
+      <section className="mt-8 rounded-xl border border-border bg-bg-elevated p-6">
+        <div className="flex items-baseline justify-between gap-2 border-b border-border pb-4">
+          <h2 className="text-base font-medium text-fg">Skills</h2>
+          <span className="font-mono text-xs tabular-nums text-fg-subtle">
+            {verifiedSkills.length} of {allTrackSkills.length} verified
           </span>
         </div>
 
         {verifiedSkills.length > 0 ? (
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap gap-2">
             {verifiedSkills.map((skill) => (
-              <span
+              <Badge
                 key={skill}
-                className="inline-flex items-center gap-1.5 rounded border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs text-success"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" /> {skill}
-              </span>
+                variant="success"
+                label={skill}
+                icon={<CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />}
+              />
             ))}
           </div>
         ) : (
-          <p className="mt-2 text-sm text-fg-muted">
-            No verified skills yet. Pass a practical lab to unlock skills below.
+          <p className="mt-4 text-sm text-fg-muted">
+            No verified skills yet — pass a practical lab to unlock skills below
           </p>
         )}
 
         {upcomingSkills.length > 0 && (
-          <div className="mt-4">
-            <p className="mb-2 font-mono text-[11px] uppercase tracking-wider text-fg-subtle">
-              Available to unlock in AZ-104 Labs
+          <div className="mt-6 border-t border-border pt-4">
+            <p className="mb-3 font-mono text-xs text-fg-subtle">
+              Available to unlock in AZ-104 labs
             </p>
             <div className="flex flex-wrap gap-2">
               {upcomingSkills.map((skill) => (
                 <span
                   key={skill}
-                  className="inline-flex items-center gap-1.5 rounded border border-border bg-bg-subtle/60 px-2.5 py-1 font-mono text-xs text-fg-muted"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-bg-subtle px-2.5 py-1 font-mono text-xs text-fg-muted"
                 >
-                  <Lock className="h-3 w-3 text-fg-subtle" /> {skill}
+                  <Lock className="h-3.5 w-3.5 text-fg-subtle" strokeWidth={1.5} />
+                  {skill}
                 </span>
               ))}
             </div>
@@ -147,28 +150,41 @@ export function ProfileSection() {
       </section>
 
       {/* Validated Practical Work */}
-      <section className="mt-8">
-        <h2 className="text-base font-semibold text-fg">Validated Practical Work</h2>
+      <section className="mt-6 rounded-xl border border-border bg-bg-elevated p-6">
+        <div className="flex items-baseline justify-between border-b border-border pb-4">
+          <h2 className="text-base font-medium text-fg">Validated practical work</h2>
+          <span className="font-mono text-xs tabular-nums text-fg-subtle">
+            {passedLabs.length} {passedLabs.length === 1 ? "lab" : "labs"} passed
+          </span>
+        </div>
+
         {passedLabs.length === 0 ? (
-          <div className="mt-3 rounded-lg border border-dashed border-border p-6 text-center text-sm text-fg-muted">
-            No passed labs recorded yet.{" "}
-            <Link href="/labs/production-vnet" className="text-accent hover:underline">
-              Start Production VNet Lab →
+          <div className="mt-4 rounded-lg border border-dashed border-border p-6 text-center text-sm text-fg-muted">
+            <p>No passed labs recorded yet</p>
+            <Link
+              href="/labs/production-vnet"
+              className="mt-2 inline-flex items-center gap-1.5 font-medium text-accent transition-colors duration-150 hover:text-accent-hover"
+            >
+              Start Production VNet lab
+              <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
             </Link>
           </div>
         ) : (
-          <div className="mt-3 space-y-3">
+          <div className="mt-3 divide-y divide-border">
             {passedLabs.map(({ id, info, lab }) => (
-              <div key={id} className="rounded-lg border border-border bg-bg-elevated p-5">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-fg">{lab?.title ?? id}</h3>
-                  <span className="font-mono text-xs text-success">
+              <div key={id} className="flex flex-col justify-between gap-2 py-4 sm:flex-row sm:items-center">
+                <div className="min-w-0">
+                  <h3 className="text-sm font-medium text-fg">{lab?.title ?? id}</h3>
+                  {lab && <p className="mt-1 text-xs text-fg-muted">{lab.subtitle}</p>}
+                </div>
+                <div className="flex shrink-0 items-center gap-4 font-mono text-xs tabular-nums">
+                  <span className="text-success">
                     {info.score}/{info.maxScore} pt
                   </span>
-                </div>
-                {lab && <p className="mt-1 text-xs text-fg-muted">{lab.subtitle}</p>}
-                <div className="mt-2 font-mono text-[10px] text-fg-subtle">
-                  Mode: {info.mode} · Validated {new Date(info.completedAt).toLocaleDateString()}
+                  <span className="text-fg-subtle">
+                    {info.mode === "break-fix" ? "Break & fix" : info.mode} ·{" "}
+                    {new Date(info.completedAt).toLocaleDateString()}
+                  </span>
                 </div>
               </div>
             ))}

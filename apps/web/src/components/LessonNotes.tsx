@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, FileText, Lock, Plus, Trash2 } from "lucide-react";
+import { AlertDialog } from "@astryxdesign/core/AlertDialog";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { Download, FileText, Plus, Trash2 } from "lucide-react";
 import { fetchCurrentUser, fetchLessonNote, saveLessonNote, type AuthUser } from "@/lib/api";
 
 interface LessonNotesProps {
@@ -21,7 +26,8 @@ export function LessonNotes({
   const [authChecked, setAuthChecked] = useState(false);
   const [content, setContent] = useState("");
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  const [savedLabel, setSavedLabel] = useState("Checking account…");
+  const [savedLabel, setSavedLabel] = useState("Checking account");
+  const [clearDialogOpen, setClearDialogOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -35,7 +41,7 @@ export function LessonNotes({
       if (!currentUser) {
         setContent("");
         setLoadedKey(null);
-        setSavedLabel("Sign in required to save notes to your account");
+        setSavedLabel("Sign in required to save notes");
         return;
       }
 
@@ -51,7 +57,7 @@ export function LessonNotes({
           });
           setSavedLabel(`Synced to @${currentUser.username} · ${ts}`);
         } else {
-          setSavedLabel(`Saved to account @${currentUser.username}`);
+          setSavedLabel(`Saved to @${currentUser.username}`);
         }
       } catch {
         if (!active) return;
@@ -72,7 +78,7 @@ export function LessonNotes({
 
   useEffect(() => {
     if (!user || loadedKey !== `${user.id}:${lessonId}`) return;
-    setSavedLabel("Saving to account…");
+    setSavedLabel("Saving to account");
     const timer = window.setTimeout(() => {
       void saveLessonNote(lessonId, content)
         .then((saved) => {
@@ -117,88 +123,105 @@ export function LessonNotes({
     URL.revokeObjectURL(url);
   };
 
-  const handleClear = () => {
-    if (!user || !content.trim()) return;
-    if (window.confirm("Clear all notes saved to your account for this lesson?")) {
-      setContent("");
-    }
-  };
-
   const wordCount = content.trim() ? content.trim().split(/\s+/).length : 0;
 
   return (
-    <section className="mt-6 rounded-lg border border-border bg-bg-elevated p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-        <div className="flex items-center gap-2">
-          <FileText className="h-4 w-4 text-accent" />
+    <section className="mt-6 rounded-xl border border-border bg-bg-elevated p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+        <div className="flex items-center gap-2.5">
+          <FileText className="h-4 w-4 shrink-0 text-fg-muted" strokeWidth={1.5} />
           <div>
-            <h3 className="text-sm font-semibold text-fg">Personal Study Notes</h3>
-            <p className="text-[11px] text-fg-muted">
+            <h3 className="text-sm font-medium text-fg">Personal study notes</h3>
+            <p className="text-xs text-fg-muted">
               {user
-                ? `Private to your account (@${user.username}) and persisted in PostgreSQL.`
-                : "Sign in to write and persist private notes for your account only."}
+                ? `Private to @${user.username} and synced in PostgreSQL`
+                : "Sign in to write and sync private notes for this lesson"}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            disabled={!user}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            isDisabled={!user}
+            label={`Insert step ${currentStepNumber}`}
+            icon={<Plus className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />}
             onClick={handleInsertStep}
-            className="inline-flex items-center gap-1 rounded-md border border-border bg-bg px-2.5 py-1 text-xs font-medium text-fg hover:border-border-strong hover:bg-bg-subtle disabled:opacity-40"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Insert Step {currentStepNumber}
-          </button>
-          <button
-            type="button"
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            isDisabled={!user || !content.trim()}
+            label="Export .md"
+            icon={<Download className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />}
             onClick={handleExportMarkdown}
-            disabled={!user || !content.trim()}
-            className="inline-flex items-center gap-1 rounded-md border border-border bg-bg px-2.5 py-1 text-xs text-fg-muted hover:border-border-strong hover:text-fg disabled:opacity-40"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export .md
-          </button>
-          <button
-            type="button"
-            onClick={handleClear}
-            disabled={!user || !content.trim()}
-            aria-label="Clear lesson notes"
-            className="inline-flex items-center rounded-md border border-border bg-bg p-1.5 text-fg-muted hover:border-red-500/40 hover:text-danger disabled:opacity-40"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
+          />
+          <IconButton
+            variant="ghost"
+            size="sm"
+            label="Clear lesson notes"
+            tooltip="Clear notes"
+            isDisabled={!user || !content.trim()}
+            icon={<Trash2 className="h-4 w-4 text-fg-muted" strokeWidth={1.5} />}
+            onClick={() => setClearDialogOpen(true)}
+          />
         </div>
       </div>
 
       {authChecked && !user ? (
-        <div className="mt-3 flex items-center gap-2.5 rounded-md border border-dashed border-border bg-bg-subtle/40 px-4 py-6 text-xs text-fg-muted">
-          <Lock className="h-4 w-4 shrink-0 text-fg-subtle" />
-          <span>
-            Notes are strictly scoped per account and no longer stored in shared browser{" "}
-            <code className="font-mono text-[11px] text-fg">localStorage</code>. Click{" "}
-            <strong className="text-fg">Sign in</strong> in the top bar to take private notes.
-          </span>
+        <div className="mt-4">
+          <Banner
+            status="info"
+            title="Sign in to take private study notes"
+            description="Lesson notes are saved privately to your account in PostgreSQL."
+            endContent={
+              <Button
+                variant="primary"
+                size="sm"
+                label="Sign in"
+                href={`/login?next=${encodeURIComponent(`/learn/${lessonId}`)}`}
+              />
+            }
+          />
         </div>
       ) : (
-        <textarea
-          ref={textareaRef}
-          disabled={!user}
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          placeholder={`Write private notes for "${lessonTitle}"…\n\nTip: Click "Insert Step ${currentStepNumber}" to capture notes linked to the current diagram step.`}
-          rows={6}
-          className="mt-3 w-full resize-y rounded-md border border-border bg-bg px-3.5 py-2.5 font-mono text-xs leading-relaxed text-fg placeholder:text-fg-subtle focus:border-accent focus:outline-none disabled:opacity-50"
-        />
+        <div className="mt-4">
+          <TextArea
+            ref={textareaRef}
+            label={`Study notes for ${lessonTitle}`}
+            isLabelHidden
+            isDisabled={!user}
+            value={content}
+            onChange={(val) => setContent(val)}
+            placeholder={`Write private notes for ${lessonTitle}`}
+            rows={6}
+            width="100%"
+            controlClassName="font-mono text-xs leading-relaxed"
+          />
+        </div>
       )}
 
-      <div className="mt-2 flex items-center justify-between text-[11px] text-fg-subtle">
-        <span className="font-mono">{savedLabel}</span>
-        <span className="font-mono">
+      <div className="mt-3 flex items-center justify-between font-mono text-xs tabular-nums text-fg-subtle">
+        <span>{savedLabel}</span>
+        <span>
           {wordCount} {wordCount === 1 ? "word" : "words"}
         </span>
       </div>
+
+      <AlertDialog
+        isOpen={clearDialogOpen}
+        onOpenChange={setClearDialogOpen}
+        title="Clear lesson notes?"
+        description="This removes all saved study notes for this lesson from your account."
+        actionLabel="Clear notes"
+        cancelLabel="Keep notes"
+        actionVariant="destructive"
+        onAction={() => {
+          setContent("");
+          setClearDialogOpen(false);
+        }}
+      />
     </section>
   );
 }

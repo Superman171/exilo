@@ -1,0 +1,3 @@
+/* Pre-declare CSS cascade layers before any imports so Tailwind v3 preflight
+ * stays below Astryx component/theme layers while Tailwind utilities stay unlayered. */
+@layer reset, tw-preflight, astryx-base, astryx-theme;

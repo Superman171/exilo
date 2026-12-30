@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans, JetBrains_Mono } from "next/font/google";
+import "./layers.css";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 
@@ -37,7 +38,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{if(localStorage.getItem('exilo.theme.v1')==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();`
+            __html: `(function(){try{var isDark=localStorage.getItem('exilo.theme.v1')==='dark';document.documentElement.classList.toggle('dark',isDark);document.documentElement.dataset.theme=isDark?'dark':'light';}catch(e){}})();`
           }}
         />
       </head>
